@@ -7,7 +7,7 @@ import { loadEnv } from 'vite'
 
 const root = path.resolve(import.meta.dirname, '..')
 const dist = path.join(root, 'dist')
-const { render, getSeo, prerenderPaths, site } = await import(
+const { render, getSeo, getStructuredData, images, prerenderPaths, site } = await import(
   pathToFileURL(path.join(root, 'dist-ssr/entry-server.js')).href
 )
 const template = await readFile(path.join(dist, 'index.html'), 'utf8')
@@ -21,7 +21,8 @@ const fonts = (await readdir(path.join(dist, 'assets')))
 
 function head(url) {
   const seo = getSeo(url)
-  const image = `${siteUrl ?? ''}/images/hero-1400.webp`
+  const widths = images[seo.image].widths
+  const image = `${siteUrl ?? ''}/images/${seo.image}-${widths[2]}.webp`
   const tags = [
     `<title>${escape(seo.title)}</title>`,
     `<meta name="description" content="${escape(seo.description)}" />`,
@@ -39,15 +40,7 @@ function head(url) {
   if (siteUrl) {
     tags.push(`<link rel="canonical" href="${siteUrl}${url}" />`, `<meta property="og:url" content="${siteUrl}${url}" />`)
   }
-  if (url === '/') {
-    const data = {
-      '@context': 'https://schema.org',
-      '@type': 'Organization',
-      name: site.name,
-      description: site.description,
-      areaServed: { '@type': 'Country', name: site.country },
-    }
-    if (siteUrl) data.url = `${siteUrl}/`
+  for (const data of getStructuredData(url, siteUrl, image)) {
     tags.push(`<script type="application/ld+json">${JSON.stringify(data).replace(/</g, '\\u003c')}</script>`)
   }
   return tags.join('\n    ')

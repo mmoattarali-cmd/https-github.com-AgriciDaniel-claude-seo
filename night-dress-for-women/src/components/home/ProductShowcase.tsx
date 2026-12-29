@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ProductCard } from '@/components/product/ProductCard'
+import { ProductShelf } from '@/components/product/ProductShelf'
 import { SectionHeading } from '@/components/ui/SectionHeading'
 import { Tabs } from '@/components/ui/Tabs'
 import { getCollection } from '@/lib/catalog'
@@ -26,13 +26,7 @@ export function ProductShowcase() {
               </div>
             </div>
             <div {...panelProps} className="mt-10">
-              <ul className="shelf mx-auto flex max-w-360 gap-4 px-[clamp(1.25rem,5vw,5rem)] sm:gap-6 lg:grid lg:grid-cols-4 lg:gap-8">
-                {getCollection(active).map((product) => (
-                  <li key={product.id} className="flex w-[68vw] max-w-72 shrink-0 lg:w-auto lg:max-w-none">
-                    <ProductCard product={product} sizes="(min-width: 1024px) 300px, 68vw" className="w-full" />
-                  </li>
-                ))}
-              </ul>
+              <ProductShelf products={getCollection(active)} />
             </div>
           </>
         )}

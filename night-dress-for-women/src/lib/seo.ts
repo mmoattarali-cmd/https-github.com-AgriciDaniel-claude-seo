@@ -1,49 +1,163 @@
 import { plannedPages, routes } from '../config/routes.ts'
 import { site } from '../config/site.ts'
-import { getCategories, getCategory, getProductBySlug, getProducts } from './catalog.ts'
+import type { ImageKey } from '../data/images.generated.ts'
+import type { Category, Product } from '../data/types.ts'
+import { getCategories, getCategory, getProductBySlug, getProducts, isSoldOut } from './catalog.ts'
 
 /** Every address that gets its own HTML file at build time. */
 export const prerenderPaths = (): string[] => [
   routes.home,
-  ...plannedPages.map((p) => p.path),
+  routes.shop,
   ...getCategories().map((c) => routes.category(c.slug)),
   ...getProducts().map((p) => routes.product(p.slug)),
+  ...plannedPages.map((p) => p.path),
 ]
 
-const withSlash = (path: string) => (path.endsWith('/') ? path : `${path}/`)
+type Page =
+  | { type: 'home' }
+  | { type: 'shop' }
+  | { type: 'category'; category: Category }
+  | { type: 'product'; product: Product }
+  | { type: 'planned'; title: string }
+  | { type: 'missing' }
 
-/** Heading for a planned page, or null when the address does not exist. */
-export function pageTitle(pathname: string): string | null {
-  const path = withSlash(pathname)
+/** Works out which page an address belongs to. */
+export function getPage(pathname: string): Page {
+  const path = pathname.endsWith('/') ? pathname : `${pathname}/`
+  if (path === routes.home) return { type: 'home' }
+  if (path === routes.shop) return { type: 'shop' }
   const planned = plannedPages.find((p) => p.path === path)
-  if (planned) return planned.title
+  if (planned) return { type: 'planned', title: planned.title }
   const [, section, slug = '', extra] = path.split('/')
-  if (extra) return null
-  if (section === 'shop') return getCategory(slug)?.name ?? null
-  if (section === 'product') return getProductBySlug(slug)?.name ?? null
-  return null
+  if (!extra && section === 'shop') {
+    const category = getCategory(slug)
+    if (category) return { type: 'category', category }
+  }
+  if (!extra && section === 'product') {
+    const product = getProductBySlug(slug)
+    if (product) return { type: 'product', product }
+  }
+  return { type: 'missing' }
 }
 
 export interface Seo {
   title: string
   description: string
-  /** Pages without real content yet stay out of search results. */
+  /** Placeholder pages and sample products stay out of search results. */
   noindex: boolean
+  /** Photo shown when the page is shared. */
+  image: ImageKey
 }
 
 export function getSeo(pathname: string): Seo {
-  if (pathname === routes.home) {
-    return {
-      title: `Women’s Nightwear Online in ${site.country} | ${site.name}`,
-      description: site.description,
-      noindex: false,
-    }
-  }
-  const category = getCategory(pathname.split('/')[2] ?? '')
-  const title = category ? `Women’s ${category.name} in ${site.country}` : pageTitle(pathname)
-  return {
-    title: `${title ?? 'Page not found'} | ${site.name}`,
+  const page = getPage(pathname)
+  const seo = (title: string, rest: Partial<Seo> = {}): Seo => ({
+    title: `${title} | ${site.name}`,
     description: site.description,
     noindex: true,
+    image: 'hero',
+    ...rest,
+  })
+  const noindex = site.demoCatalogue
+  switch (page.type) {
+    case 'home':
+      return seo(`Women’s Nightwear Online in ${site.country}`, { noindex: false })
+    case 'shop':
+      return seo(`Shop Women’s Nightwear in ${site.country}`, { noindex })
+    case 'category': {
+      const { name, intro, image } = page.category
+      return seo(`Women’s ${name} in ${site.country}`, {
+        noindex,
+        image,
+        description: `Shop women’s ${name.toLowerCase()} online in ${site.country}. ${intro}`,
+      })
+    }
+    case 'product': {
+      const { name, description, colors, isSample } = page.product
+      return seo(name, { noindex: noindex || isSample, image: colors[0].images[0], description })
+    }
+    case 'planned':
+      return seo(page.title)
+    case 'missing':
+      return seo('Page not found')
   }
+}
+
+/** Structured data for search engines. Sample products never claim to be on sale. */
+export function getStructuredData(pathname: string, siteUrl = '', imageUrl = ''): object[] {
+  const page = getPage(pathname)
+  const context = { '@context': 'https://schema.org' }
+
+  if (page.type === 'home') {
+    return [
+      {
+        ...context,
+        '@type': 'Organization',
+        name: site.name,
+        description: site.description,
+        areaServed: { '@type': 'Country', name: site.country },
+        ...(siteUrl && { url: `${siteUrl}/` }),
+      },
+    ]
+  }
+
+  // Everything below needs full addresses, which wait for the domain.
+  if (!siteUrl) return []
+  const trail = getBreadcrumbs(pathname)
+  const data: object[] = []
+  if (trail.length > 1) {
+    data.push({
+      ...context,
+      '@type': 'BreadcrumbList',
+      itemListElement: trail.map((crumb, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: crumb.label,
+        item: `${siteUrl}${crumb.to}`,
+      })),
+    })
+  }
+  if (page.type === 'product' && !page.product.isSample) {
+    const { id, name, slug, description, price, colors } = page.product
+    data.push({
+      ...context,
+      '@type': 'Product',
+      name,
+      description,
+      sku: id,
+      image: imageUrl,
+      brand: { '@type': 'Brand', name: site.name },
+      offers: {
+        '@type': 'Offer',
+        url: `${siteUrl}${routes.product(slug)}`,
+        price,
+        priceCurrency: site.currency,
+        availability: `https://schema.org/${colors.every(isSoldOut) ? 'OutOfStock' : 'InStock'}`,
+      },
+    })
+  }
+  return data
+}
+
+export interface Crumb {
+  label: string
+  to: string
+}
+
+/** Home, Shop, category, product. Empty for pages outside the shop. */
+export function getBreadcrumbs(pathname: string): Crumb[] {
+  const page = getPage(pathname)
+  const shop = [{ label: 'Home', to: routes.home }, { label: 'Shop', to: routes.shop }]
+  const crumb = (c: Category) => ({ label: c.name, to: routes.category(c.slug) })
+  if (page.type === 'shop') return shop
+  if (page.type === 'category') return [...shop, crumb(page.category)]
+  if (page.type === 'product') {
+    const category = getCategory(page.product.category)
+    return [
+      ...shop,
+      ...(category ? [crumb(category)] : []),
+      { label: page.product.name, to: routes.product(page.product.slug) },
+    ]
+  }
+  return []
 }

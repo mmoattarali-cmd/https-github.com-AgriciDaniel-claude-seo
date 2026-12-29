@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { getCategory, getCollection, getProducts, getStock, isSoldOut, searchCatalog } from './catalog.ts'
+import { getCategories, getCategory, getCollection, getProductBySlug, getProducts, getProductsIn, getRelated, getStock, isSoldOut, searchCatalog } from './catalog.ts'
 import { getDeliveryRate, getPaymentMethods, normaliseMobile, validateDelivery } from './checkout.ts'
+import { getPage, getSeo, getStructuredData, prerenderPaths } from './seo.ts'
+import { applyFilters, filtersToParams, getFilterOptions, parseFilters } from './shop-filters.ts'
 import { formatPrice } from './money.ts'
 import { cartEnquiry, whatsappLink } from './whatsapp.ts'
 import { isValidEmail, subscribe } from './newsletter.ts'
@@ -100,4 +102,88 @@ test('WhatsApp links need a real international number', () => {
   assert.equal(whatsappLink('Hi & bye', '+92 300 1234567'), 'https://wa.me/923001234567?text=Hi%20%26%20bye')
   const text = cartEnquiry([{ productId: 'sample-02', colorId: 'sage', size: 'M', quantity: 2 }])
   assert.match(text, /Sage Night Suit, Sage, size M, quantity 2/)
+})
+
+const shop = (query: string) => {
+  const all = getProducts()
+  const filters = parseFilters(new URLSearchParams(query), getFilterOptions(all))
+  return { filters, results: applyFilters(all, filters), slugs: applyFilters(all, filters).map((r) => r.product.slug) }
+}
+
+test('no filters shows everything, in catalogue order', () => {
+  assert.deepEqual(shop('').slugs, getProducts().map((p) => p.slug))
+})
+
+test('filters read the address and ignore values that do not exist', () => {
+  assert.deepEqual(shop('size=M,HUGE&colour=Blue,Plaid&price=free&sort=chaos').filters, {
+    sizes: ['M'], families: ['Blue'], prices: [], sort: 'featured',
+  })
+  assert.equal(filtersToParams(shop('sort=price-low&size=S,M').filters).toString(), 'size=S%2CM&sort=price-low')
+})
+
+test('a size filter only finds sizes in stock, and S/M counts as M', () => {
+  const { slugs } = shop('size=M')
+  assert.ok(slugs.includes('tie-waist-robe'))
+  assert.ok(slugs.includes('sage-night-suit'))
+  assert.ok(!slugs.includes('short-sleeve-lounge-set'), 'its M is sold out')
+})
+
+test('colour and size must match on the same colour, which the card then shows', () => {
+  assert.equal(shop('colour=White').results.find((r) => r.product.slug === 'tie-waist-robe')?.color.id, 'ivory')
+  assert.ok(!shop('colour=White&size=XL').slugs.includes('tie-waist-robe'), 'ivory is not made in L/XL')
+  assert.ok(shop('colour=Pink&size=XL').slugs.includes('tie-waist-robe'))
+})
+
+test('price filter and sorting', () => {
+  assert.ok(shop('price=under-2500').results.every((r) => r.product.price < 2500))
+  const prices = shop('sort=price-low').results.map((r) => r.product.price)
+  assert.deepEqual(prices, [...prices].sort((a, b) => a - b))
+  assert.ok(shop('sort=new').results[0]!.product.collections.includes('new-arrivals'))
+})
+
+test('every price falls in exactly one band', () => {
+  const total = getFilterOptions(getProducts()).prices.reduce((n, b) => n + shop(`price=${b.id}`).slugs.length, 0)
+  assert.equal(total, getProducts().length)
+})
+
+test('categories and related products', () => {
+  for (const c of getCategories()) assert.ok(getProductsIn(c.slug).length > 0, `${c.slug} is not empty`)
+  assert.ok(getProductsIn('night-suits').some((p) => p.slug === 'piped-night-suit'))
+  const robe = getProductBySlug('tie-waist-robe')!
+  const related = getRelated(robe, 4)
+  assert.equal(related.length, 4)
+  assert.ok(!related.includes(robe))
+  assert.equal(related[0]!.category, 'robes')
+})
+
+test('addresses resolve to pages, and unknown ones do not', () => {
+  assert.equal(getPage('/shop').type, 'shop')
+  assert.equal(getPage('/shop/robes/').type, 'category')
+  for (const bad of ['/shop/hats/', '/product/nothing/', '/shop/robes/extra/', '/nope/']) {
+    assert.equal(getPage(bad).type, 'missing', bad)
+  }
+  const titles = prerenderPaths().map((p) => getSeo(p).title)
+  assert.equal(new Set(titles).size, titles.length, 'every page has its own title')
+})
+
+test('sample products are hidden from search and never described as on sale', () => {
+  assert.ok(getSeo('/product/tie-waist-robe/').noindex)
+  assert.ok(getSeo('/shop/').noindex)
+  assert.ok(!getSeo('/').noindex)
+  const data = getStructuredData('/product/tie-waist-robe/', 'https://example.test')
+  assert.deepEqual(data.map((d) => (d as { '@type': string })['@type']), ['BreadcrumbList'])
+})
+
+test('a real product gets rupee pricing in its search data', () => {
+  const product = getProductBySlug('tie-waist-robe')!
+  product.isSample = false
+  try {
+    const data = getStructuredData('/product/tie-waist-robe/', 'https://example.test', 'https://example.test/robe.webp')
+    const { offers } = data[1] as { offers: Record<string, unknown> }
+    assert.equal(offers.price, 2999)
+    assert.equal(offers.priceCurrency, 'PKR')
+    assert.equal(offers.availability, 'https://schema.org/InStock')
+  } finally {
+    product.isSample = true
+  }
 })

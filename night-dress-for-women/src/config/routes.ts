@@ -3,7 +3,8 @@ export const routes = {
   home: '/',
   shop: '/shop/',
   category: (slug: string) => `/shop/${slug}/`,
-  product: (slug: string) => `/product/${slug}/`,
+  /** Pass a colour to open the product on it. */
+  product: (slug: string, colorId?: string) => `/product/${slug}/${colorId ? `?colour=${colorId}` : ''}`,
   about: '/about-us/',
   contact: '/contact-us/',
   cart: '/cart/',
@@ -32,7 +33,6 @@ export const supportNav = [
 
 /** Pages that are planned but not built. Each one renders the "coming next" page. */
 export const plannedPages: { path: string; title: string }[] = [
-  { path: routes.shop, title: 'Shop' },
   { path: routes.about, title: 'About Us' },
   { path: routes.contact, title: 'Contact Us' },
   { path: routes.cart, title: 'Your Cart' },

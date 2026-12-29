@@ -4,7 +4,7 @@ import { Icon } from '@/components/ui/Icon'
 import { Photo } from '@/components/ui/Photo'
 import { routes } from '@/config/routes'
 import type { Product } from '@/data/types'
-import { isSoldOut } from '@/lib/catalog'
+import { isOneSize, isSoldOut } from '@/lib/catalog'
 import { useShop } from '@/store/shop'
 import { ColorSelector } from './ColorSelector'
 import { ProductPrice } from './ProductPrice'
@@ -15,15 +15,27 @@ interface ProductCardProps {
   /** Shape of the photo, as a Tailwind class. */
   photoClass?: string
   className?: string
+  /** Colour to show first. Defaults to the product's first colour. */
+  initialColorId?: string
+  /** Load the photo straight away, for cards visible when the page opens. */
+  priority?: boolean
 }
 
-export function ProductCard({ product, sizes, photoClass = 'aspect-[3/4]', className = '' }: ProductCardProps) {
+export function ProductCard({
+  product,
+  sizes,
+  photoClass = 'aspect-[3/4]',
+  className = '',
+  initialColorId,
+  priority,
+}: ProductCardProps) {
   const { add, openQuickView } = useShop()
-  const [colorId, setColorId] = useState(product.colors[0].id)
+  const [colorId, setColorId] = useState(initialColorId ?? product.colors[0].id)
   const [choosingSize, setChoosingSize] = useState(false)
   const color = product.colors.find((c) => c.id === colorId) ?? product.colors[0]
   const [front, back] = color.images
   const soldOut = isSoldOut(color)
+  const to = routes.product(product.slug, color === product.colors[0] ? undefined : color.id)
 
   function addSize(size: string) {
     setChoosingSize(false)
@@ -33,8 +45,8 @@ export function ProductCard({ product, sizes, photoClass = 'aspect-[3/4]', class
   return (
     <article className={`group/card flex flex-col ${className}`}>
       <div className={`pocket relative overflow-hidden bg-blush ${photoClass}`}>
-        <Link to={routes.product(product.slug)} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
-          <Photo name={front} alt="" sizes={sizes} focus={product.focus} className="absolute inset-0 size-full" />
+        <Link to={to} tabIndex={-1} aria-hidden="true" className="absolute inset-0">
+          <Photo name={front} alt="" sizes={sizes} focus={product.focus} priority={priority} className="absolute inset-0 size-full" />
           {back && (
             <Photo
               name={back}
@@ -60,7 +72,7 @@ export function ProductCard({ product, sizes, photoClass = 'aspect-[3/4]', class
 
       <div className="mt-4 flex flex-1 flex-col">
         <h3 className="text-base leading-snug sm:text-[1.0625rem]">
-          <Link to={routes.product(product.slug)} className="transition-colors hover:text-rosewood">
+          <Link to={to} className="transition-colors hover:text-rosewood">
             {product.name}
           </Link>
         </h3>
@@ -106,11 +118,11 @@ export function ProductCard({ product, sizes, photoClass = 'aspect-[3/4]', class
             <button
               type="button"
               disabled={soldOut}
-              onClick={() => (color.sizes.length === 1 ? addSize(color.sizes[0]!.name) : setChoosingSize(true))}
+              onClick={() => (isOneSize(color) ? addSize(color.sizes[0]!.name) : setChoosingSize(true))}
               aria-label={
                 soldOut
                   ? `${product.name}, sold out`
-                  : `Add ${product.name} to cart${color.sizes.length === 1 ? '' : ', choose a size'}`
+                  : `Add ${product.name} to cart${isOneSize(color) ? '' : ', choose a size'}`
               }
               className="h-12 w-full rounded-[3px] border border-rosewood/45 text-[0.9375rem] font-medium text-rosewood transition-colors duration-300 enabled:hover:border-rosewood enabled:hover:bg-rosewood enabled:hover:text-ivory disabled:opacity-60"
             >

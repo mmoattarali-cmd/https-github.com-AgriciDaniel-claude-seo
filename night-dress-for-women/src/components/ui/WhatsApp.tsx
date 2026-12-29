@@ -43,7 +43,7 @@ export function WhatsAppFloat() {
     'grid size-14 place-items-center rounded-full bg-rosewood text-ivory shadow-[0_4px_18px_rgb(41_35_34/0.28)] ring-2 ring-ivory transition-colors duration-300 hover:bg-espresso'
 
   return (
-    <div className="fixed right-4 bottom-4 z-20 flex flex-col items-end gap-3 lg:right-7 lg:bottom-7">
+    <div className="whatsapp-float fixed right-4 bottom-[calc(1rem+var(--buy-bar,0px))] z-20 flex flex-col items-end gap-3 lg:right-7 lg:bottom-7">
       <div role="status">
         {explained && !href && (
           <div className="w-64 rounded-[3px] border border-rose bg-ivory p-4 shadow-[0_4px_18px_rgb(41_35_34/0.16)]">

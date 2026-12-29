@@ -7,7 +7,8 @@ import './styles/index.css'
 const root = document.getElementById('root')!
 const app = (
   <StrictMode>
-    <BrowserRouter>
+    {/* Address changes apply at once, so two quick filter taps both count. */}
+    <BrowserRouter useTransitions={false}>
       <App />
     </BrowserRouter>
   </StrictMode>

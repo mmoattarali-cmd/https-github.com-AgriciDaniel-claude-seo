@@ -4,7 +4,8 @@ import { StaticRouter } from 'react-router'
 import { App } from './App'
 import { site } from './config/site'
 
-export { getSeo, prerenderPaths } from './lib/seo'
+export { images } from './data/images.generated'
+export { getSeo, getStructuredData, prerenderPaths } from './lib/seo'
 export { site }
 
 export const render = (url: string) =>

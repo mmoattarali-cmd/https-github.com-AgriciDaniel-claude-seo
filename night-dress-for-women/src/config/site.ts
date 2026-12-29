@@ -9,8 +9,10 @@ export const site = {
   announcement: 'Your Comfort, Your Style. Explore Our Collection.',
 
   country: 'Pakistan',
+  currency: 'PKR',
 
-  /** While true, product cards and sections say that the catalogue is sample data. */
+  /** While true, product cards and sections say that the catalogue is sample data,
+   *  and shop and product pages stay out of search engines. */
   demoCatalogue: true,
 
   features: {

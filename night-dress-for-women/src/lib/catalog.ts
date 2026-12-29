@@ -1,6 +1,6 @@
 import { categories } from '../data/categories.ts'
 import { products } from '../data/products.ts'
-import type { Category, Collection, Product, ProductColor } from '../data/types.ts'
+import type { Category, CategorySlug, Collection, Product, ProductColor } from '../data/types.ts'
 
 /**
  * The only door between the interface and product data. Components never import
@@ -16,6 +16,19 @@ export const getProductBySlug = (slug: string) => products.find((p) => p.slug ==
 export const getCollection = (collection: Collection) =>
   products.filter((p) => p.collections.includes(collection))
 
+const inCategory = (p: Product, slug: string) =>
+  p.category === slug || !!p.alsoIn?.includes(slug as CategorySlug)
+
+export const getProductsIn = (slug: string) => products.filter((p) => inCategory(p, slug))
+
+/** Other products to suggest: the ones sharing a category first, then the rest. */
+export function getRelated(product: Product, count: number): Product[] {
+  const own = [product.category, ...(product.alsoIn ?? [])]
+  const others = products.filter((p) => p.id !== product.id)
+  const related = others.filter((p) => own.some((slug) => inCategory(p, slug)))
+  return [...related, ...others.filter((p) => !related.includes(p))].slice(0, count)
+}
+
 export const getCategories = (): Category[] => categories
 
 export const getCategory = (slug: string) => categories.find((c) => c.slug === slug)
@@ -25,6 +38,9 @@ export function getStock(color: ProductColor | undefined, sizeName: string): num
   const size = color?.sizes.find((s) => s.name === sizeName)
   return size ? (size.stock ?? Infinity) : 0
 }
+
+/** True for free-size styles, where there is no size to ask about. */
+export const isOneSize = (color: ProductColor) => color.sizes.length === 1 && color.sizes[0]!.name === 'One Size'
 
 export const isSoldOut = (color: ProductColor) => color.sizes.every((s) => s.stock === 0)
 
@@ -42,7 +58,7 @@ export function searchCatalog(query: string): SearchResults {
   const matches = (text: string) => words.every((w) => text.toLowerCase().includes(w))
   return {
     products: products.filter((p) =>
-      matches([p.name, categoryText(getCategory(p.category)), ...p.colors.map((c) => c.name)].join(' ')),
+      matches([p.name, ...[p.category, ...(p.alsoIn ?? [])].map((slug) => categoryText(getCategory(slug))), ...p.colors.map((c) => c.name)].join(' ')),
     ),
     categories: categories.filter((c) => matches(categoryText(c))),
   }

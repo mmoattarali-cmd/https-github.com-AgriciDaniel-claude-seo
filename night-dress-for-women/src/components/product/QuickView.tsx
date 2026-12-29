@@ -1,19 +1,14 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { Button } from '@/components/ui/Button'
+import { Link } from 'react-router'
 import { PendingNote } from '@/components/ui/PendingNote'
 import { Sheet, SheetClose } from '@/components/ui/Sheet'
 import { routes } from '@/config/routes'
-import { site } from '@/config/site'
 import type { Product } from '@/data/types'
-import { getCategory, getStock, isSoldOut } from '@/lib/catalog'
-import { maxQuantity } from '@/store/cart-reducer'
+import { getCategory } from '@/lib/catalog'
 import { useShop } from '@/store/shop'
-import { ColorSelector } from './ColorSelector'
+import { BuyForm } from './BuyForm'
 import { ProductGallery } from './ProductGallery'
 import { ProductPrice } from './ProductPrice'
-import { QuantitySelector } from './QuantitySelector'
-import { SizeSelector } from './SizeSelector'
 
 export function QuickView() {
   const { quickView, closeQuickView } = useShop()
@@ -54,42 +49,8 @@ function QuickViewBody({
   initialColorId: string
   onClose: () => void
 }) {
-  const { add, setCartOpen } = useShop()
-  const navigate = useNavigate()
   const [colorId, setColorId] = useState(initialColorId)
-  const [size, setSize] = useState<string | null>(null)
-  const [quantity, setQuantity] = useState(1)
-  const [missingSize, setMissingSize] = useState(false)
   const color = product.colors.find((c) => c.id === colorId) ?? product.colors[0]
-  const soldOut = isSoldOut(color)
-  const max = size ? maxQuantity(getStock(color, size)) : undefined
-
-  /** Colours can come in different sizes, so a size only carries over when it can be bought. */
-  function chooseColor(id: string) {
-    const next = product.colors.find((c) => c.id === id)
-    setColorId(id)
-    if (size && getStock(next, size) === 0) {
-      setSize(null)
-      setQuantity(1)
-    }
-  }
-
-  function addToCart() {
-    if (!size) {
-      setMissingSize(true)
-      return false
-    }
-    add({ productId: product.id, colorId, size }, quantity)
-    return true
-  }
-
-  function buyNow() {
-    // Until checkout opens, this stops at the cart, which explains why.
-    if (addToCart() && site.features.checkout) {
-      setCartOpen(false)
-      navigate(routes.checkout)
-    }
-  }
 
   return (
     <div className="relative md:grid md:grid-cols-2">
@@ -103,35 +64,7 @@ function QuickViewBody({
         <p className="mt-4 leading-relaxed text-muted-deep">{product.description}</p>
 
         <div className="mt-5">
-          <p className="text-sm font-medium">
-            Colour: <span className="font-normal">{color.name}</span>
-          </p>
-          <div className="mt-1 -ml-1.5">
-            <ColorSelector colors={product.colors} value={colorId} onChange={chooseColor} productName={product.name} />
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <SizeSelector
-            sizes={color.sizes}
-            value={size}
-            invalid={missingSize}
-            onChange={(s) => {
-              setSize(s)
-              setQuantity((q) => Math.min(q, maxQuantity(getStock(color, s))))
-              setMissingSize(false)
-            }}
-          />
-        </div>
-
-        <div className="mt-4 grid grid-cols-[auto_1fr] gap-3">
-          <QuantitySelector value={quantity} onChange={setQuantity} label={product.name} max={max} />
-          <Button className="px-4!" disabled={soldOut} onClick={addToCart}>
-            {soldOut ? 'Sold Out' : 'Add to Cart'}
-          </Button>
-          <Button variant="outline" className="col-span-2" disabled={soldOut} onClick={buyNow}>
-            Buy Now
-          </Button>
+          <BuyForm product={product} color={color} onColorChange={setColorId} />
         </div>
 
         {product.isSample && (
@@ -141,7 +74,7 @@ function QuickViewBody({
         )}
 
         <p className="mt-7 md:mt-auto md:pt-7">
-          <Link to={routes.product(product.slug)} onClick={onClose} className="link-line text-rosewood">
+          <Link to={routes.product(product.slug, color === product.colors[0] ? undefined : color.id)} onClick={onClose} className="link-line text-rosewood">
             View Full Details
           </Link>
         </p>

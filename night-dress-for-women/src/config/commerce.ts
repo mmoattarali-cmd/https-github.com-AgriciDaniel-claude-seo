@@ -38,11 +38,11 @@ export const delivery: { standard: DeliveryRate; cities: Record<string, Delivery
 /** At or below this many pieces, a size is shown as "Only 2 left". */
 export const LOW_STOCK = 3
 
-/** The reassurance strip on the homepage. Fill in `text` once each policy is real. */
-export const assurances: { title: string; text: string | null }[] = [
-  { title: 'Cash on Delivery', text: null },
-  { title: 'Delivery Across Pakistan', text: null },
-  { title: 'Secure Payment', text: null },
-  { title: 'Customer Support', text: null },
-  { title: 'Returns & Exchanges', text: null },
+/** Shown in the homepage strip and on every product page. Fill in `text` once each policy is real. */
+export const assurances: { id: 'cod' | 'delivery' | 'payment' | 'support' | 'returns'; title: string; text: string | null }[] = [
+  { id: 'cod', title: 'Cash on Delivery', text: null },
+  { id: 'delivery', title: 'Delivery Across Pakistan', text: null },
+  { id: 'payment', title: 'Secure Payment', text: null },
+  { id: 'support', title: 'Customer Support', text: null },
+  { id: 'returns', title: 'Returns & Exchanges', text: null },
 ]
