@@ -83,7 +83,7 @@ Try it now, before the website is online:
 1. Sign in to the Google account that should receive orders. Go to https://script.google.com and press **New project**.
 2. Delete what is there, paste in everything from `order-script/Code.gs`, and save.
 3. Choose `sendTestEmail` in the toolbar and press **Run**. Google asks for permission to send email, see your email address and connect to your website. It may warn that the app is not verified, because you made it yourself: choose **Advanced**, then continue.
-4. A made-up order arrives in your inbox. If it does not, look in Spam.
+4. The execution log under the code says which address the test email went to, and a made-up order arrives there. If it does not, look in Spam. A red line in the log means that nothing was sent.
 
 Connect it once the website is online:
 

@@ -20,9 +20,10 @@ const shop = getOrderData({
 function start(data: unknown = shop) {
   const emails: Record<string, string>[] = []
   const store: Record<string, string> = {}
-  const control = { mailWorks: true, locked: 0 }
+  const logs: string[] = []
+  const control = { mailWorks: true, locked: 0, email: 'owner@shop.example' }
   const context = vm.createContext({
-    console: { log() {}, error() {} },
+    console: { log: (text: string) => logs.push(text), error() {} },
     ContentService: {
       MimeType: { JSON: 'json' },
       createTextOutput: (text: string) => ({ text, setMimeType: () => ({ text }) }),
@@ -41,7 +42,7 @@ function start(data: unknown = shop) {
       },
     },
     Utilities: { formatDate: () => '29 December 2026, 7:00 PM' },
-    Session: { getEffectiveUser: () => ({ getEmail: () => 'owner@shop.example' }) },
+    Session: { getEffectiveUser: () => ({ getEmail: () => control.email }) },
     MailApp: {
       sendEmail(message: Record<string, string>) {
         if (!control.mailWorks) throw new Error('Mail is down')
@@ -56,7 +57,7 @@ function start(data: unknown = shop) {
     assert.equal(control.locked, 0, 'the lock is released')
     return answer
   }
-  return { send, emails, control, context }
+  return { send, emails, logs, control, context }
 }
 
 const product = products[0]!
@@ -116,8 +117,12 @@ test('the order script refuses wrong totals, stock and details', () => {
 })
 
 test('the order script takes nothing while the shop still has sample products', () => {
-  const { send, emails, context } = start(getOrderData())
+  const { send, emails, logs, control, context } = start(getOrderData())
   assert.deepEqual(send(makeOrder()), { error: 'rejected' })
   context.sendTestEmail()
   assert.match(emails[0]!.subject!, /^Order TEST/)
+  assert.match(logs[0]!, /sent to owner@shop\.example/)
+  control.email = ''
+  assert.throws(() => context.sendTestEmail(), /allow every permission/)
+  assert.equal(emails.length, 1)
 })

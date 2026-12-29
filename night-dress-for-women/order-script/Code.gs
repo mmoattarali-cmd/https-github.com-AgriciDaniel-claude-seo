@@ -29,6 +29,7 @@ function sendTestEmail() {
       area: 'Test area', address: 'Test address', postalCode: '', notes: 'Your order emails are working.',
     },
   })
+  console.log(`Test email sent to ${ownerEmail()}. If it is not in the inbox, look in Spam.`)
   if (SITE_URL) console.log(`Read ${readShop().products.length} products from your website.`)
 }
 
@@ -174,7 +175,7 @@ function emailOrder(orderNumber, order) {
       .join('')}</table>`
 
   const message = {
-    to: Session.getEffectiveUser().getEmail(),
+    to: ownerEmail(),
     name: 'Night Dress for Women orders',
     subject: `Order ${orderNumber}: ${rupees(order.total)}, ${delivery.city}`.replace(/\s+/g, ' '),
     body: [`Order ${orderNumber}`, placed, '', text(items), '', text(totals), '', text(details), '', whatsapp].join('\n'),
@@ -186,6 +187,13 @@ function emailOrder(orderNumber, order) {
   // Pressing Reply writes to the customer.
   if (delivery.email) message.replyTo = delivery.email
   MailApp.sendEmail(message)
+}
+
+/** The Google account this script runs in. */
+function ownerEmail() {
+  const email = Session.getEffectiveUser().getEmail()
+  if (!email) throw new Error('Google did not say which email address to use. Run sendTestEmail again and allow every permission.')
+  return email
 }
 
 function rupees(amount) {
