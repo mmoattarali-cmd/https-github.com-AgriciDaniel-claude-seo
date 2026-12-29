@@ -1,46 +1,43 @@
-import { plannedPages, routes } from '../config/routes.ts'
+import { delivery } from '../config/commerce.ts'
+import { isDecided, returnPolicies, shippingPolicies } from '../config/policies.ts'
+import { routes } from '../config/routes.ts'
 import { site } from '../config/site.ts'
 import type { ImageKey } from '../data/images.generated.ts'
 import type { Category, Product } from '../data/types.ts'
 import { getCategories, getCategory, getProductBySlug, getProducts, isSoldOut } from './catalog.ts'
 import { canBeContacted } from './contact.ts'
 
+/** Pages with one address each. */
+const fixedPages = {
+  [routes.home]: 'home',
+  [routes.shop]: 'shop',
+  [routes.about]: 'about',
+  [routes.contact]: 'contact',
+  [routes.cart]: 'cart',
+  [routes.checkout]: 'checkout',
+  [routes.orderConfirmation]: 'confirmation',
+  [routes.shipping]: 'shipping',
+  [routes.returns]: 'returns',
+  [routes.orderTracking]: 'tracking',
+} as const
+
 /** Every address that gets its own HTML file at build time. */
 export const prerenderPaths = (): string[] => [
-  routes.home,
-  routes.shop,
+  ...Object.keys(fixedPages),
   ...getCategories().map((c) => routes.category(c.slug)),
   ...getProducts().map((p) => routes.product(p.slug)),
-  routes.about,
-  routes.contact,
-  routes.checkout,
-  routes.orderConfirmation,
-  ...plannedPages.map((p) => p.path),
 ]
 
 type Page =
-  | { type: 'home' }
-  | { type: 'shop' }
+  | { type: (typeof fixedPages)[keyof typeof fixedPages] }
   | { type: 'category'; category: Category }
   | { type: 'product'; product: Product }
-  | { type: 'about' }
-  | { type: 'contact' }
-  | { type: 'checkout' }
-  | { type: 'confirmation' }
-  | { type: 'planned'; title: string }
   | { type: 'missing' }
 
 /** Works out which page an address belongs to. */
 export function getPage(pathname: string): Page {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`
-  if (path === routes.home) return { type: 'home' }
-  if (path === routes.shop) return { type: 'shop' }
-  if (path === routes.about) return { type: 'about' }
-  if (path === routes.contact) return { type: 'contact' }
-  if (path === routes.checkout) return { type: 'checkout' }
-  if (path === routes.orderConfirmation) return { type: 'confirmation' }
-  const planned = plannedPages.find((p) => p.path === path)
-  if (planned) return { type: 'planned', title: planned.title }
+  if (Object.hasOwn(fixedPages, path)) return { type: fixedPages[path as keyof typeof fixedPages] }
   const [, section, slug = '', extra] = path.split('/')
   if (!extra && section === 'shop') {
     const category = getCategory(slug)
@@ -56,7 +53,7 @@ export function getPage(pathname: string): Page {
 export interface Seo {
   title: string
   description: string
-  /** Placeholder pages and sample products stay out of search results. */
+  /** Pages with details still missing and sample products stay out of search results. */
   noindex: boolean
   /** Photo shown when the page is shared. */
   image: ImageKey
@@ -104,8 +101,23 @@ export function getSeo(pathname: string): Seo {
       return seo('Checkout')
     case 'confirmation':
       return seo('Order Confirmation')
-    case 'planned':
-      return seo(page.title)
+    case 'cart':
+      return seo('Your Cart')
+    case 'shipping':
+      return seo('Shipping Information', {
+        noindex: noindex || delivery.standard.charge === null || !isDecided(shippingPolicies),
+        description: `What delivery costs and how long it takes when you order nightwear from ${site.name}, for cities across ${site.country}.`,
+      })
+    case 'returns':
+      return seo('Returns & Exchanges', {
+        noindex: noindex || !isDecided(returnPolicies),
+        description: `How to return or exchange something you ordered from ${site.name}.`,
+      })
+    case 'tracking':
+      return seo('Order Tracking', {
+        noindex: noindex || !canBeContacted,
+        description: `Ask ${site.name} where your order is. All you need is your order number.`,
+      })
     case 'missing':
       return seo('Page not found')
   }

@@ -1,9 +1,20 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/Button'
 import { SelectField, TextArea, TextField } from '@/components/ui/FormFields'
 import { PendingNote } from '@/components/ui/PendingNote'
 import { site } from '@/config/site'
-import { emptyEnquiry, enquiryLink, topics, validateEnquiry, type Channel, type Enquiry } from '@/lib/contact'
+import {
+  emptyEnquiry,
+  enquiryLink,
+  needsMessage,
+  orderNumberRule,
+  topics,
+  validateEnquiry,
+  type Channel,
+  type Enquiry,
+  type Topic,
+} from '@/lib/contact'
+import { readPlacedOrder } from '@/lib/orders'
 
 const names: Record<Channel, string> = { whatsapp: 'WhatsApp', email: 'your email app' }
 
@@ -12,12 +23,23 @@ const channels = (['whatsapp', 'email'] as const).filter(
   (channel) => site.demoCatalogue || (channel === 'whatsapp' ? site.contact.whatsapp : site.contact.email),
 )
 
-/** Writes the message for WhatsApp or email and opens it there. The customer presses send in that app. */
-export function ContactForm() {
+/**
+ * Writes the message for WhatsApp or email and opens it there. The customer presses send in that app.
+ * With a `topic`, the form is only about that and does not ask.
+ */
+export function ContactForm({ topic }: { topic?: Topic }) {
   const form = useRef<HTMLFormElement>(null)
-  const [enquiry, setEnquiry] = useState(emptyEnquiry)
+  const [enquiry, setEnquiry] = useState<Enquiry>({ ...emptyEnquiry, topic: topic ?? '' })
   const [checked, setChecked] = useState(false)
   const [result, setResult] = useState<{ channel: Channel; href: string | null } | null>(null)
+  const orderNumber = orderNumberRule(enquiry.topic)
+
+  // Someone who has just ordered does not have to copy the number.
+  useEffect(() => {
+    const placed = readPlacedOrder()
+    if (placed) setEnquiry((e) => ({ ...e, orderNumber: e.orderNumber || placed.orderNumber }))
+  }, [])
+
   const errors = checked ? validateEnquiry(enquiry) : {}
 
   const bind = (name: keyof Enquiry) => ({
@@ -55,25 +77,29 @@ export function ContactForm() {
   return (
     <form ref={form} onSubmit={submit} noValidate className="contact-form grid gap-5 sm:grid-cols-2">
       <TextField {...bind('name')} label="Your Name" required autoComplete="name" maxLength={100} />
-      <SelectField {...bind('topic')} label="What is it about?" required>
-        <option value="">Choose one</option>
-        {topics.map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.label}
-          </option>
-        ))}
-      </SelectField>
-      {enquiry.topic === 'order' && (
+      {!topic && (
+        <SelectField {...bind('topic')} label="What is it about?" required>
+          <option value="">Choose one</option>
+          {topics.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.label}
+            </option>
+          ))}
+        </SelectField>
+      )}
+      {orderNumber && (
         <TextField
           {...bind('orderNumber')}
           label="Order Number"
-          required={false}
+          required={orderNumber === 'required'}
           hint="You will find it on your order confirmation"
           maxLength={40}
-          className="sm:col-span-2"
+          className={topic ? '' : 'sm:col-span-2'}
         />
       )}
-      <TextArea {...bind('message')} label="Your Message" required maxLength={1000} rows={6} className="sm:col-span-2" />
+      {needsMessage(enquiry.topic) && (
+        <TextArea {...bind('message')} label="Your Message" required maxLength={1000} rows={6} className="sm:col-span-2" />
+      )}
 
       <div className="sm:col-span-2">
         <div className="flex flex-wrap gap-3">

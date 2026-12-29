@@ -32,14 +32,14 @@ export const faqs: Faq[] = [
     question: 'Do you deliver across Pakistan?',
     onContactPage: true,
     answer:
-      'The store is being set up for delivery to every province. The charge and delivery time for your city will be shown at checkout, before you order.',
+      'The store is being set up for delivery to every province. Choose your city on the Shipping Information page to see the charge. It is shown again at checkout, before you order.',
     pending: 'Add your courier areas, delivery charges and delivery times.',
   },
   {
     question: 'How can I track my order?',
     onContactPage: true,
-    answer: 'The Order Tracking page, linked at the bottom of every page, is where tracking will live.',
-    pending: 'Add how and when customers receive tracking details.',
+    answer: 'Open the Order Tracking page, linked at the bottom of every page, and send us your order number. We will look it up and reply.',
+    pending: 'Add when customers receive a courier tracking number, if they do.',
   },
   {
     question: 'Can I contact customer support?',

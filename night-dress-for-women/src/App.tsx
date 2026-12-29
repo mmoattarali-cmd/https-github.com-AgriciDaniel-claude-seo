@@ -8,12 +8,16 @@ import { QuickView } from './components/product/QuickView'
 import { WhatsAppFloat } from './components/ui/WhatsApp'
 import { getPage, getSeo } from './lib/seo'
 import { AboutPage } from './pages/AboutPage'
+import { CartPage } from './pages/CartPage'
 import { CheckoutPage } from './pages/CheckoutPage'
-import { ComingNextPage } from './pages/ComingNextPage'
 import { ContactPage } from './pages/ContactPage'
 import { HomePage } from './pages/HomePage'
+import { NotFoundPage } from './pages/NotFoundPage'
 import { OrderConfirmationPage } from './pages/OrderConfirmationPage'
+import { OrderTrackingPage } from './pages/OrderTrackingPage'
 import { ProductPage } from './pages/ProductPage'
+import { ReturnsPage } from './pages/ReturnsPage'
+import { ShippingPage } from './pages/ShippingPage'
 import { CategoryPage, ShopPage } from './pages/ShopPage'
 import { ShopProvider } from './store/shop'
 
@@ -56,12 +60,20 @@ function CurrentPage() {
       return <AboutPage />
     case 'contact':
       return <ContactPage />
+    case 'cart':
+      return <CartPage />
     case 'checkout':
       return <CheckoutPage />
     case 'confirmation':
       return <OrderConfirmationPage />
-    default:
-      return <ComingNextPage />
+    case 'shipping':
+      return <ShippingPage />
+    case 'returns':
+      return <ReturnsPage />
+    case 'tracking':
+      return <OrderTrackingPage />
+    case 'missing':
+      return <NotFoundPage />
   }
 }
 

@@ -4,14 +4,27 @@ import { whatsappLink } from './whatsapp.ts'
 export const topics = [
   { id: 'style', label: 'A style or a size' },
   { id: 'order', label: 'An order I placed' },
+  { id: 'tracking', label: 'Where my order is' },
+  { id: 'return', label: 'A return or exchange' },
   { id: 'delivery', label: 'Delivery or payment' },
   { id: 'other', label: 'Something else' },
 ] as const
 
+export type Topic = (typeof topics)[number]['id']
+
+/** What the form asks for besides the name. Anything not listed only needs a message. */
+const orderNumberRules: Partial<Record<string, 'optional' | 'required'>> = {
+  order: 'optional',
+  tracking: 'required',
+  return: 'required',
+}
+export const orderNumberRule = (topic: string) => orderNumberRules[topic]
+export const needsMessage = (topic: string) => topic !== 'tracking'
+
 export interface Enquiry {
   name: string
   topic: string
-  /** Only asked for when the topic is an order. */
+  /** Only asked for when the topic is about an order. */
   orderNumber: string
   message: string
 }
@@ -24,22 +37,20 @@ export function validateEnquiry(enquiry: Enquiry): EnquiryErrors {
   const errors: EnquiryErrors = {}
   if (!enquiry.name.trim()) errors.name = 'Enter your name.'
   if (!topics.some((t) => t.id === enquiry.topic)) errors.topic = 'Choose what it is about.'
-  if (!enquiry.message.trim()) errors.message = 'Write your message.'
+  if (orderNumberRule(enquiry.topic) === 'required' && !enquiry.orderNumber.trim()) errors.orderNumber = 'Enter your order number.'
+  if (needsMessage(enquiry.topic) && !enquiry.message.trim()) errors.message = 'Write your message.'
   return errors
 }
 
 /** The enquiry as one message, ready for WhatsApp or email. */
 export function enquiryText({ name, topic, orderNumber, message }: Enquiry): string {
   const about = topics.find((t) => t.id === topic)?.label
-  return [
-    `Hello ${site.name}, this is ${name.trim()}.`,
-    about && `About: ${about}`,
-    topic === 'order' && orderNumber.trim() && `Order number: ${orderNumber.trim()}`,
-    '',
-    message.trim(),
-  ]
-    .filter((line) => line !== false && line !== undefined)
-    .join('\n')
+  const number = orderNumberRule(topic) ? orderNumber.trim() : ''
+  const lines = [`Hello ${site.name}, this is ${name.trim()}.`]
+  if (about) lines.push(`About: ${about}`)
+  if (number) lines.push(`Order number: ${number}`)
+  if (needsMessage(topic)) lines.push('', message.trim())
+  return lines.join('\n')
 }
 
 /** Link that opens a new email with the message filled in, or null without an address. */

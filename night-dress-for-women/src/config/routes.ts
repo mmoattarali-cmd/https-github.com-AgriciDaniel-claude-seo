@@ -30,11 +30,3 @@ export const supportNav = [
   { label: 'FAQs', to: routes.faqs },
   { label: 'Order Tracking', to: routes.orderTracking },
 ]
-
-/** Pages that are planned but not built. Each one renders the "coming next" page. */
-export const plannedPages: { path: string; title: string }[] = [
-  { path: routes.cart, title: 'Your Cart' },
-  { path: routes.shipping, title: 'Shipping Information' },
-  { path: routes.returns, title: 'Returns & Exchanges' },
-  { path: routes.orderTracking, title: 'Order Tracking' },
-]

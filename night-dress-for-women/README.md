@@ -31,7 +31,11 @@ npm run dev
 - Checkout: delivery details for Pakistan, payment choice, order summary and a confirmation page. It is a **preview** until everything under "Taking orders" is in place, and sends nothing before then.
 - Orders by email: `order-script/Code.gs`, a script for your own Google account that checks each order and emails it to you. Setup is under "Taking orders".
 - About and Contact. The contact form writes the message and opens it in WhatsApp or the customer's email app, so it needs no server.
-- The remaining pages (cart, shipping, returns and order tracking) show a "next stage" page that search engines are told to skip. To build one, give it a page type in `getPage` and `getSeo` (`src/lib/seo.ts`), show it in `CurrentPage` (`src/App.tsx`) and drop it from `plannedPages` (`src/config/routes.ts`).
+- The cart page, which shares its lines and totals with the cart drawer.
+- Shipping Information, with a city checker that uses the same rates as checkout, and Returns & Exchanges with a request form. Rules you have not decided yet are marked as placeholders.
+- Order Tracking. It sends you the customer's order number on WhatsApp or by email, and you reply with the status. It is not live tracking.
+
+To add a page, list its address in `src/config/routes.ts` and in `fixedPages` (`src/lib/seo.ts`), give it a title in `getSeo`, and show it in `CurrentPage` (`src/App.tsx`).
 
 ## Where to change things
 
@@ -40,6 +44,7 @@ npm run dev
 | Products, rupee prices, colours, sizes, stock | `src/data/products.ts` |
 | Contact details, hours, WhatsApp number, social links, your story for the About page | `src/config/site.ts` |
 | Payment methods, delivery charges, trust strip | `src/config/commerce.ts` |
+| Shipping and returns rules, courier tracking link | `src/config/policies.ts` |
 | Provinces and cities | `src/data/pakistan.ts` |
 | Size measurements | `src/data/size-guide.ts` |
 | Questions and answers | `src/data/faqs.ts` |
@@ -56,6 +61,7 @@ Components only read products through `src/lib/catalog.ts`. To use a backend, re
 - [ ] Add the WhatsApp number (digits only, starting with 92), email, phone, address, hours and social links. The Contact page stays out of search engines until customers can reach you.
 - [ ] Add your story for the About page (`story` in `src/config/site.ts`) and check that its text describes your shop.
 - [ ] Fill in the size guide and the trust strip.
+- [ ] Answer the shipping and returns questions in `src/config/policies.ts`, and add your courier's tracking page if it has one.
 - [ ] Replace each `pending` note in the FAQs with the real policy, then delete the note.
 - [ ] Set up an order system and open checkout (see "Taking orders").
 - [ ] Set `VITE_SITE_URL` and `VITE_NEWSLETTER_ENDPOINT` (see `.env.example`).

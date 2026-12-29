@@ -147,6 +147,24 @@ test('an order is only placed when the order system returns a number', async () 
   assert.deepEqual(await placeOrder(order, 'https://example.test'), { status: 'unconfirmed' })
 })
 
+test('order topics ask for the order number', () => {
+  const enquiry = { ...emptyEnquiry, name: 'Sample Name' }
+  assert.deepEqual(Object.keys(validateEnquiry({ ...enquiry, topic: 'tracking' })), ['orderNumber'])
+  assert.deepEqual(Object.keys(validateEnquiry({ ...enquiry, topic: 'return' })), ['orderNumber', 'message'])
+  assert.deepEqual(Object.keys(validateEnquiry({ ...enquiry, topic: 'order' })), ['message'])
+  assert.equal(
+    enquiryText({ ...enquiry, topic: 'tracking', orderNumber: ' ND-1001 ', message: 'left from another topic' }),
+    'Hello Night Dress for Women, this is Sample Name.\nAbout: Where my order is\nOrder number: ND-1001',
+  )
+})
+
+test('every fixed address has its own page, and unknown ones do not', () => {
+  for (const path of prerenderPaths()) assert.notEqual(getPage(path).type, 'missing', path)
+  assert.equal(getPage('/cart').type, 'cart')
+  for (const path of ['/constructor/', '/cart/extra/', '/shop/unknown/']) assert.equal(getPage(path).type, 'missing', path)
+  for (const path of ['/cart/', '/shipping-information/', '/returns-exchanges/']) assert.ok(getSeo(path).noindex, path)
+})
+
 test('an enquiry becomes one message for WhatsApp or email', () => {
   assert.deepEqual(Object.keys(validateEnquiry(emptyEnquiry)), ['name', 'topic', 'message'])
   const enquiry = { name: ' Sample Name ', topic: 'order', orderNumber: 'ND-1', message: 'Line one\nTea & cake?' }
