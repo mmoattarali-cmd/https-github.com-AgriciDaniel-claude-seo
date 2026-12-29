@@ -3,6 +3,7 @@ import { site } from '../config/site.ts'
 import type { ImageKey } from '../data/images.generated.ts'
 import type { Category, Product } from '../data/types.ts'
 import { getCategories, getCategory, getProductBySlug, getProducts, isSoldOut } from './catalog.ts'
+import { canBeContacted } from './contact.ts'
 
 /** Every address that gets its own HTML file at build time. */
 export const prerenderPaths = (): string[] => [
@@ -10,6 +11,8 @@ export const prerenderPaths = (): string[] => [
   routes.shop,
   ...getCategories().map((c) => routes.category(c.slug)),
   ...getProducts().map((p) => routes.product(p.slug)),
+  routes.about,
+  routes.contact,
   routes.checkout,
   routes.orderConfirmation,
   ...plannedPages.map((p) => p.path),
@@ -20,6 +23,8 @@ type Page =
   | { type: 'shop' }
   | { type: 'category'; category: Category }
   | { type: 'product'; product: Product }
+  | { type: 'about' }
+  | { type: 'contact' }
   | { type: 'checkout' }
   | { type: 'confirmation' }
   | { type: 'planned'; title: string }
@@ -30,6 +35,8 @@ export function getPage(pathname: string): Page {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`
   if (path === routes.home) return { type: 'home' }
   if (path === routes.shop) return { type: 'shop' }
+  if (path === routes.about) return { type: 'about' }
+  if (path === routes.contact) return { type: 'contact' }
   if (path === routes.checkout) return { type: 'checkout' }
   if (path === routes.orderConfirmation) return { type: 'confirmation' }
   const planned = plannedPages.find((p) => p.path === path)
@@ -82,6 +89,17 @@ export function getSeo(pathname: string): Seo {
       const { name, description, colors, isSample } = page.product
       return seo(name, { noindex: noindex || isSample, image: colors[0].images[0], description })
     }
+    case 'about':
+      return seo('About Us', {
+        noindex,
+        image: 'cat-night-gowns',
+        description: `The idea behind ${site.name}: nightwear for women in ${site.country} that feels comfortable and looks beautiful.`,
+      })
+    case 'contact':
+      return seo('Contact Us', {
+        noindex: !canBeContacted,
+        description: `Ask ${site.name} about a size, a style, delivery in ${site.country} or an order.`,
+      })
     case 'checkout':
       return seo('Checkout')
     case 'confirmation':
@@ -99,6 +117,7 @@ export function getStructuredData(pathname: string, siteUrl = '', imageUrl = '')
   const context = { '@context': 'https://schema.org' }
 
   if (page.type === 'home') {
+    const { email, phone } = site.contact
     return [
       {
         ...context,
@@ -107,6 +126,8 @@ export function getStructuredData(pathname: string, siteUrl = '', imageUrl = '')
         description: site.description,
         areaServed: { '@type': 'Country', name: site.country },
         ...(siteUrl && { url: `${siteUrl}/` }),
+        ...(email && { email }),
+        ...(phone && { telephone: phone }),
       },
     ]
   }

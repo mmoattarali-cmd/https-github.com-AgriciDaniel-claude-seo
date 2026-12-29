@@ -73,15 +73,15 @@ export function TextArea({
   value,
   autoComplete,
   maxLength,
+  rows = 3,
   onChange,
-}: FieldProps & { name: string; value: string; autoComplete?: string; maxLength?: number; onChange: (value: string) => void }) {
+}: FieldProps & { name: string; value: string; autoComplete?: string; maxLength?: number; rows?: number; onChange: (value: string) => void }) {
   return (
     <Field {...{ label, required, hint, error, className }}>
       {(ids) => (
         <textarea
           {...ids}
-          {...{ name, value, autoComplete, maxLength }}
-          rows={3}
+          {...{ name, value, autoComplete, maxLength, rows }}
           onChange={(e) => onChange(e.target.value)}
           className={`${box} ${border(error)} resize-y py-2.5`}
         />

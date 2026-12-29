@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { getCategories, getCategory, getCollection, getProductBySlug, getProducts, getProductsIn, getRelated, getStock, isSoldOut, searchCatalog } from './catalog.ts'
 import { checkoutStatus, cleanDetails, emptyDetails, getCheckoutGaps, getDeliveryRate, getPaymentMethods, normaliseMobile, validateDelivery } from './checkout.ts'
+import { emailLink, emptyEnquiry, enquiryLink, enquiryText, formatPhone, getContactDetails, validateEnquiry } from './contact.ts'
 import { newRequestId, placeOrder, type OrderRequest } from './orders.ts'
 import { getPage, getSeo, getStructuredData, prerenderPaths } from './seo.ts'
 import { applyFilters, filtersToParams, getFilterOptions, parseFilters } from './shop-filters.ts'
@@ -141,6 +142,32 @@ test('an order is only placed when the order system returns a number', async () 
   assert.deepEqual(await answer(500, {}), { status: 'unconfirmed' })
   globalThis.fetch = async () => { throw new Error('offline') }
   assert.deepEqual(await placeOrder(order, 'https://example.test'), { status: 'unconfirmed' })
+})
+
+test('an enquiry becomes one message for WhatsApp or email', () => {
+  assert.deepEqual(Object.keys(validateEnquiry(emptyEnquiry)), ['name', 'topic', 'message'])
+  const enquiry = { name: ' Sample Name ', topic: 'order', orderNumber: 'ND-1', message: 'Line one\nTea & cake?' }
+  assert.deepEqual(validateEnquiry(enquiry), {})
+  assert.equal(
+    enquiryText(enquiry),
+    'Hello Night Dress for Women, this is Sample Name.\nAbout: An order I placed\nOrder number: ND-1\n\nLine one\nTea & cake?',
+  )
+  assert.ok(!enquiryText({ ...enquiry, topic: 'style' }).includes('ND-1'), 'an order number left from another topic is dropped')
+  const link = new URL(emailLink('A & B', 'x & y\nz', 'hello@example.test')!)
+  assert.equal(link.searchParams.get('subject'), 'A & B')
+  assert.equal(link.searchParams.get('body'), 'x & y\r\nz')
+  assert.equal(enquiryLink('whatsapp', enquiry), null, 'no number is set yet')
+  assert.equal(enquiryLink('email', enquiry), null)
+  assert.equal(formatPhone('923001234567'), '+92 300 1234567')
+})
+
+test('contact details link only when they are real', () => {
+  assert.ok(getContactDetails().every((d) => d.value === null && !d.href))
+  const [whatsapp, , phone] = getContactDetails({
+    email: null, phone: '042 1234567', whatsapp: '923001234567', address: null, hours: null,
+  })
+  assert.ok(whatsapp!.href!.startsWith('https://wa.me/923001234567'))
+  assert.equal(phone!.href, 'tel:0421234567')
 })
 
 test('WhatsApp links need a real international number', () => {

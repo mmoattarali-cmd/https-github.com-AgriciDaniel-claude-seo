@@ -33,8 +33,6 @@ export const supportNav = [
 
 /** Pages that are planned but not built. Each one renders the "coming next" page. */
 export const plannedPages: { path: string; title: string }[] = [
-  { path: routes.about, title: 'About Us' },
-  { path: routes.contact, title: 'Contact Us' },
   { path: routes.cart, title: 'Your Cart' },
   { path: routes.shipping, title: 'Shipping Information' },
   { path: routes.returns, title: 'Returns & Exchanges' },

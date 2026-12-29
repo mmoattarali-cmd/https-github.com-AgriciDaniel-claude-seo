@@ -3,6 +3,8 @@ export interface Faq {
   answer: string
   /** Shown as a labelled placeholder until the real policy exists. */
   pending?: string
+  /** Also shown on the Contact page. */
+  onContactPage?: boolean
 }
 
 export const faqs: Faq[] = [
@@ -14,24 +16,28 @@ export const faqs: Faq[] = [
   },
   {
     question: 'How do I choose the right size?',
+    onContactPage: true,
     answer:
       'Open the Size Guide next to the sizes in any Quick View. If you are not sure, start with the size you usually wear. If you are between two sizes and like a looser fit for sleeping, take the larger one.',
     pending: 'Add your garment measurements to the Size Guide.',
   },
   {
     question: 'What payment methods are available?',
+    onContactPage: true,
     answer:
       'We are preparing Cash on Delivery, debit and credit cards, bank transfer, Easypaisa and JazzCash. Checkout will only show the methods that are ready to use.',
     pending: 'Confirm each method once your payment gateway and merchant accounts are approved.',
   },
   {
     question: 'Do you deliver across Pakistan?',
+    onContactPage: true,
     answer:
       'The store is being set up for delivery to every province. The charge and delivery time for your city will be shown at checkout, before you order.',
     pending: 'Add your courier areas, delivery charges and delivery times.',
   },
   {
     question: 'How can I track my order?',
+    onContactPage: true,
     answer: 'The Order Tracking page, linked at the bottom of every page, is where tracking will live.',
     pending: 'Add how and when customers receive tracking details.',
   },

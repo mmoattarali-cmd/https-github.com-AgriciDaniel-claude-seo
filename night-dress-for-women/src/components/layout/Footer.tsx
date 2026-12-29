@@ -3,6 +3,7 @@ import { NewsletterForm } from '@/components/ui/NewsletterForm'
 import { mainNav, routes, supportNav } from '@/config/routes'
 import { site } from '@/config/site'
 import { getCategories } from '@/lib/catalog'
+import { getContactDetails } from '@/lib/contact'
 import { Logo } from './Logo'
 
 function LinkColumn({ title, links }: { title: string; links: { label: string; to: string }[] }) {
@@ -26,13 +27,6 @@ function LinkColumn({ title, links }: { title: string; links: { label: string; t
 }
 
 export function Footer() {
-  const contact = [
-    { label: 'Email', value: site.contact.email },
-    { label: 'WhatsApp', value: site.contact.whatsapp && `+${site.contact.whatsapp}` },
-    { label: 'Phone', value: site.contact.phone },
-    { label: 'Address', value: site.contact.address },
-  ]
-
   return (
     <footer className="on-dark bg-espresso text-ivory">
       <div className="shell grid gap-x-10 gap-y-12 pt-16 pb-12 sm:grid-cols-2 lg:grid-cols-[1.7fr_1fr_1.1fr_1.2fr] lg:pt-24">
@@ -56,10 +50,18 @@ export function Footer() {
       <div className="shell">
         <div className="grid gap-8 border-t border-blush/20 py-8 text-sm text-blush/85 md:grid-cols-2">
           <dl className="space-y-1.5">
-            {contact.map((c) => (
+            {getContactDetails().map((c) => (
               <div key={c.label} className="flex gap-2">
                 <dt>{c.label}:</dt>
-                <dd>{c.value ?? 'to be added'}</dd>
+                <dd>
+                  {c.value && c.href ? (
+                    <a href={c.href} className="underline-offset-4 transition-colors hover:text-ivory hover:underline">
+                      {c.value}
+                    </a>
+                  ) : (
+                    (c.value ?? 'to be added')
+                  )}
+                </dd>
               </div>
             ))}
           </dl>

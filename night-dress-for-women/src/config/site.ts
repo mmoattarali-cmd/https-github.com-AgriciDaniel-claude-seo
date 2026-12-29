@@ -26,7 +26,12 @@ export const site = {
     /** WhatsApp number with country code, digits only. Pakistani mobiles start with 923. */
     whatsapp: null as string | null,
     address: null as string | null,
+    /** When messages are answered, for example "Monday to Saturday, 10 am to 6 pm". */
+    hours: null as string | null,
   },
+
+  /** Your own story for the About page, one string per paragraph. */
+  story: null as string[] | null,
 
   social: [
     { name: 'Instagram', url: null as string | null },

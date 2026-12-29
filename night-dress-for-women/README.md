@@ -1,6 +1,6 @@
 # Night Dress for Women
 
-Homepage, shop, product and checkout pages for a women's nightwear store selling in Pakistan. React, Vite, TypeScript and Tailwind CSS.
+Homepage, shop, product, checkout, About and Contact pages for a women's nightwear store selling in Pakistan. React, Vite, TypeScript and Tailwind CSS.
 
 ## Run it
 
@@ -29,14 +29,15 @@ npm run dev
 - The shop page with size, colour and price filters and sorting. Choices are kept in the address, so a filtered page can be shared.
 - A page for each category and each product. New entries in the data files get their pages at the next build.
 - Checkout: delivery details for Pakistan, payment choice, order summary and a confirmation page. It is a **preview** until everything under "Taking orders" is in place, and sends nothing before then.
-- The remaining pages (about, contact, cart and so on) show a "next stage" page that search engines are told to skip. To build one, give it a page type in `getPage` and `getSeo` (`src/lib/seo.ts`), show it in `CurrentPage` (`src/App.tsx`) and drop it from `plannedPages` (`src/config/routes.ts`).
+- About and Contact. The contact form writes the message and opens it in WhatsApp or the customer's email app, so it needs no server.
+- The remaining pages (cart, shipping, returns and order tracking) show a "next stage" page that search engines are told to skip. To build one, give it a page type in `getPage` and `getSeo` (`src/lib/seo.ts`), show it in `CurrentPage` (`src/App.tsx`) and drop it from `plannedPages` (`src/config/routes.ts`).
 
 ## Where to change things
 
 | To change | Edit |
 | --- | --- |
 | Products, rupee prices, colours, sizes, stock | `src/data/products.ts` |
-| Contact details, WhatsApp number, social links | `src/config/site.ts` |
+| Contact details, hours, WhatsApp number, social links, your story for the About page | `src/config/site.ts` |
 | Payment methods, delivery charges, trust strip | `src/config/commerce.ts` |
 | Provinces and cities | `src/data/pakistan.ts` |
 | Size measurements | `src/data/size-guide.ts` |
@@ -51,7 +52,8 @@ Components only read products through `src/lib/catalog.ts`. To use a backend, re
 
 - [ ] Replace the sample products, prices, sizes, stock and photos, then set `demoCatalogue` to `false`. Until then, shop and product pages stay out of search engines.
 - [ ] Remove `isSample` from each real product and add its `fabricAndCare` text.
-- [ ] Add the WhatsApp number (digits only, starting with 92), email, phone, address and social links.
+- [ ] Add the WhatsApp number (digits only, starting with 92), email, phone, address, hours and social links. The Contact page stays out of search engines until customers can reach you.
+- [ ] Add your story for the About page (`story` in `src/config/site.ts`) and check that its text describes your shop.
 - [ ] Fill in the size guide and the trust strip.
 - [ ] Replace each `pending` note in the FAQs with the real policy, then delete the note.
 - [ ] Set up an order system and open checkout (see "Taking orders").

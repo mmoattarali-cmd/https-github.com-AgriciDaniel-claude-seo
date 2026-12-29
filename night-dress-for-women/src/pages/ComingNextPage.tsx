@@ -1,8 +1,6 @@
 import { useLocation } from 'react-router'
 import { ButtonLink } from '@/components/ui/Button'
 import { getPage } from '@/lib/seo'
-import { WhatsAppLink } from '@/components/ui/WhatsApp'
-import { generalEnquiry } from '@/lib/whatsapp'
 import { routes } from '@/config/routes'
 
 /**
@@ -24,11 +22,6 @@ export function ComingNextPage() {
       <ButtonLink to={title ? routes.shop : routes.home} className="mt-9">
         {title ? 'Browse the Shop' : 'Back to Home'}
       </ButtonLink>
-      {title === 'Contact Us' && (
-        <div className="mt-6">
-          <WhatsAppLink message={generalEnquiry} label="Chat with us on WhatsApp" />
-        </div>
-      )}
     </section>
   )
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { getCities, provinces } from '@/data/pakistan'
 import { checkoutFields, type DeliveryDetails, type DeliveryErrors } from '@/lib/checkout'
-import { SelectField, TextArea, TextField } from './fields'
+import { SelectField, TextArea, TextField } from '@/components/ui/FormFields'
 
 const OTHER = 'other'
 const field = Object.fromEntries(checkoutFields.map((f) => [f.name, f])) as Record<
