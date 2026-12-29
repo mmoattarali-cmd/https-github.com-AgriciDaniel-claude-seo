@@ -1,0 +1,49 @@
+export interface Faq {
+  question: string
+  answer: string
+  /** Shown as a labelled placeholder until the real policy exists. */
+  pending?: string
+}
+
+export const faqs: Faq[] = [
+  {
+    question: 'How can I place an order?',
+    answer:
+      'Choose a style, pick your colour and size, and add it to your cart. Open the cart at any time from the icon at the top of the page to review your items.',
+    pending: 'Online checkout is not open yet. Add the ordering steps here once it is.',
+  },
+  {
+    question: 'How do I choose the right size?',
+    answer:
+      'Open the Size Guide next to the sizes in any Quick View. If you are not sure, start with the size you usually wear. If you are between two sizes and like a looser fit for sleeping, take the larger one.',
+    pending: 'Add your garment measurements to the Size Guide.',
+  },
+  {
+    question: 'What payment methods are available?',
+    answer:
+      'We are preparing Cash on Delivery, debit and credit cards, bank transfer, Easypaisa and JazzCash. Checkout will only show the methods that are ready to use.',
+    pending: 'Confirm each method once your payment gateway and merchant accounts are approved.',
+  },
+  {
+    question: 'Do you deliver across Pakistan?',
+    answer:
+      'The store is being set up for delivery to every province. The charge and delivery time for your city will be shown at checkout, before you order.',
+    pending: 'Add your courier areas, delivery charges and delivery times.',
+  },
+  {
+    question: 'How can I track my order?',
+    answer: 'The Order Tracking page, linked at the bottom of every page, is where tracking will live.',
+    pending: 'Add how and when customers receive tracking details.',
+  },
+  {
+    question: 'Can I contact customer support?',
+    answer: 'Yes. Message us on WhatsApp or use the Contact Us page with a question about a style, a size or an order.',
+    pending: 'Add your WhatsApp number, support email and hours.',
+  },
+  {
+    question: 'What should I do if I need help with my order?',
+    answer:
+      'Send us a message on WhatsApp or through the Contact Us page. Include your order number and a short description of the problem so the team can look into it straight away.',
+    pending: 'Add your returns, exchanges and delivery policies.',
+  },
+]

@@ -1,0 +1,257 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/playfair-display';
+@import '@fontsource-variable/dm-sans';
+
+@theme {
+  --color-*: initial;
+  --color-ivory: #f5ede7; /* primary background */
+  --color-blush: #ead9d3; /* secondary background */
+  --color-rose: #d9b9b0; /* accent */
+  --color-rosewood: #704b50; /* accent text */
+  --color-espresso: #292322; /* primary text */
+  --color-muted: #806f69; /* secondary text, large sizes only: 4.2:1 on ivory */
+  --color-muted-deep: #6b5b55; /* the same brown, deepened to pass 4.5:1 in small text */
+  --color-error: #8c2f39;
+
+  --font-display: 'Playfair Display Variable', 'Playfair Display', Georgia, serif;
+  --font-sans: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+
+  --text-display: clamp(2.625rem, 1.55rem + 3.6vw, 4.75rem);
+  --text-display--line-height: 1.04;
+  --text-hero: clamp(2.75rem, 0.7rem + 3.9vw, 4.5rem);
+  --text-hero--line-height: 1.06;
+  --text-title: clamp(2rem, 1.45rem + 2vw, 3.25rem);
+  --text-title--line-height: 1.1;
+  --text-lede: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  --text-lede--line-height: 1.6;
+
+  --ease-soft: cubic-bezier(0.22, 0.7, 0.25, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-ivory);
+    scroll-padding-top: 6rem;
+    scrollbar-gutter: stable;
+  }
+
+  /* An open sheet (bag, menu, search, quick view) holds the page still behind it. */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    color: var(--color-espresso);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button,
+  summary,
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-rosewood);
+    outline-offset: 3px;
+  }
+
+  .on-dark :focus-visible {
+    outline-color: var(--color-ivory);
+  }
+}
+
+/* Page gutter and maximum width, shared by every section. */
+@utility shell {
+  width: 100%;
+  max-width: 90rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 5vw, 5rem);
+}
+
+/* Vertical rhythm between sections. */
+@utility section {
+  padding-block: clamp(4.5rem, 9vw, 8.5rem);
+}
+
+/* Product photos are cut like a pajama chest pocket: square top, rounded base. */
+@utility pocket {
+  border-radius: 0 0 1.75rem 1.75rem;
+}
+
+/* Piping: the fine contrast line sewn just inside a pajama edge. */
+@utility piped {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    border: 1px solid currentColor;
+    border-radius: inherit;
+    opacity: 0.38;
+    pointer-events: none;
+    transition: inset 250ms var(--ease-soft), opacity 250ms;
+  }
+  &:hover:not(:disabled)::before {
+    inset: 6px;
+    opacity: 0.75;
+  }
+}
+
+/* Underlined text link whose line redraws on hover. */
+@utility link-line {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+  padding-bottom: 0.2em;
+  transition: background-size 350ms var(--ease-soft);
+  &:hover,
+  .group:hover & {
+    animation: redraw 600ms var(--ease-soft);
+  }
+}
+
+@keyframes redraw {
+  0% { background-size: 100% 1px; background-position: 100% 100%; }
+  45% { background-size: 0 1px; background-position: 100% 100%; }
+  46% { background-size: 0 1px; background-position: 0 100%; }
+  100% { background-size: 100% 1px; background-position: 0 100%; }
+}
+
+/* Horizontal shelves on small screens: swipe, snap, no visible scrollbar. */
+@utility shelf {
+  position: relative; /* contains visually hidden labels, which are absolutely positioned */
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: clamp(1.25rem, 5vw, 5rem);
+  & > * {
+    scroll-snap-align: start;
+  }
+}
+
+/* The one page-load moment: the hero collar's piping is sewn in. */
+@utility sew {
+  /* Dashes exist only while animating: browsers measure them loosely on a
+     stretched SVG, so a permanent dash could leave the line unfinished. */
+  animation: sew 1.8s 200ms var(--ease-soft) backwards;
+}
+
+@keyframes sew {
+  from { stroke-dasharray: 2; stroke-dashoffset: 2; }
+  to { stroke-dasharray: 2; stroke-dashoffset: 0; }
+}
+
+/* ---- Sheets: one <dialog> primitive, four positions ---- */
+.sheet {
+  --from: translateX(100%);
+  position: fixed;
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: var(--color-ivory);
+  opacity: 0;
+  transform: var(--from);
+  transition:
+    transform 380ms var(--ease-soft),
+    opacity 250ms,
+    overlay 380ms allow-discrete,
+    display 380ms allow-discrete;
+}
+.sheet[open] {
+  opacity: 1;
+  transform: none;
+}
+@starting-style {
+  .sheet[open] {
+    opacity: 0;
+    transform: var(--from);
+  }
+}
+.sheet::backdrop {
+  background: rgb(41 35 34 / 0);
+  transition: background 380ms, overlay 380ms allow-discrete, display 380ms allow-discrete;
+}
+.sheet[open]::backdrop {
+  background: rgb(41 35 34 / 0.45);
+}
+@starting-style {
+  .sheet[open]::backdrop {
+    background: rgb(41 35 34 / 0);
+  }
+}
+.sheet-right {
+  inset: 0 0 0 auto;
+  width: min(28rem, 100vw);
+  height: 100dvh;
+}
+.sheet-left {
+  --from: translateX(-100%);
+  inset: 0 auto 0 0;
+  width: min(24rem, 88vw);
+  height: 100dvh;
+}
+.sheet-top {
+  --from: translateY(-2rem);
+  inset: 0 0 auto 0;
+  width: 100%;
+  max-height: 100dvh;
+  overflow-y: auto;
+}
+.sheet-center {
+  --from: translateY(2rem);
+  inset: auto 0 0 0;
+  width: 100%;
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+@media (width >= 48rem) {
+  .sheet-center {
+    inset: 0;
+    margin: auto;
+    width: min(60rem, 92vw);
+    height: fit-content;
+  }
+}
+
+/* FAQ answers open smoothly where the browser supports it. */
+details::details-content {
+  block-size: 0;
+  overflow: clip;
+  transition: block-size 320ms var(--ease-soft), content-visibility 320ms allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+:root {
+  interpolate-size: allow-keywords;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop,
+  ::details-content {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
