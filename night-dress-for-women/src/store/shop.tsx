@@ -16,12 +16,15 @@ import { cartReducer, countItems, parseSavedCart, type CartLine, type CartVarian
 const STORAGE_KEY = 'night-dress-cart'
 
 interface ShopState {
+  /** False until the saved cart has been read. */
+  ready: boolean
   lines: CartLine[]
   itemCount: number
   subtotal: number
   add: (variant: CartVariant, quantity?: number) => void
   setQuantity: (variant: CartVariant, quantity: number) => void
   remove: (variant: CartVariant) => void
+  clear: () => void
 
   cartOpen: boolean
   setCartOpen: (open: boolean) => void
@@ -41,6 +44,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   const [lines, dispatch] = useReducer(cartReducer, [])
   const [cartOpen, setCartOpen] = useState(false)
   const [quickView, setQuickView] = useState<ShopState['quickView']>(null)
+  const [ready, setReady] = useState(false)
   const restored = useRef(false)
 
   // Read the saved cart after the first render so server and browser HTML match.
@@ -52,6 +56,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
       // Storage is blocked: the cart simply lasts for this visit.
     }
     dispatch({ type: 'restore', lines: parseSavedCart(saved, stockOf) })
+    setReady(true)
   }, [])
 
   useEffect(() => {
@@ -75,12 +80,14 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ShopState>(
     () => ({
+      ready,
       lines,
       itemCount: countItems(lines),
       subtotal: lines.reduce((sum, l) => sum + (getProductById(l.productId)?.price ?? 0) * l.quantity, 0),
       add,
       setQuantity: (variant, quantity) => dispatch({ type: 'setQuantity', variant, quantity, stock: stockOf(variant) }),
       remove: (variant) => dispatch({ type: 'remove', variant }),
+      clear: () => dispatch({ type: 'restore', lines: [] }),
       cartOpen,
       setCartOpen,
       quickView,
@@ -88,7 +95,7 @@ export function ShopProvider({ children }: { children: ReactNode }) {
         setQuickView({ product, colorId: colorId ?? product.colors[0].id }),
       closeQuickView: () => setQuickView(null),
     }),
-    [lines, add, cartOpen, quickView],
+    [ready, lines, add, cartOpen, quickView],
   )
 
   return <ShopContext value={value}>{children}</ShopContext>

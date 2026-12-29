@@ -158,9 +158,9 @@
 
 /* On phones, the buy bar on product pages lifts the WhatsApp button and leaves room under the
    footer. While the buy buttons themselves are on screen, the round button steps aside: the
-   page has its own WhatsApp link just below them. */
+   page has its own WhatsApp link just below them. Checkout does the same. */
 @media (width < 64rem) {
-  body:has(.buy-buttons) .whatsapp-float {
+  body:has(.buy-buttons, .checkout) .whatsapp-float {
     display: none;
   }
   body:has(.buy-bar) {

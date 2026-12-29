@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
 import { getCategories, getCategory, getCollection, getProductBySlug, getProducts, getProductsIn, getRelated, getStock, isSoldOut, searchCatalog } from './catalog.ts'
-import { getDeliveryRate, getPaymentMethods, normaliseMobile, validateDelivery } from './checkout.ts'
+import { checkoutStatus, cleanDetails, emptyDetails, getCheckoutGaps, getDeliveryRate, getPaymentMethods, normaliseMobile, validateDelivery } from './checkout.ts'
+import { newRequestId, placeOrder, type OrderRequest } from './orders.ts'
 import { getPage, getSeo, getStructuredData, prerenderPaths } from './seo.ts'
 import { applyFilters, filtersToParams, getFilterOptions, parseFilters } from './shop-filters.ts'
 import { formatPrice } from './money.ts'
@@ -90,10 +91,56 @@ test('delivery details: optional fields may be empty, the rest may not', () => {
   )
 })
 
-test('no payment method, charge or delivery time is promised before it is set', () => {
-  assert.deepEqual(getPaymentMethods(), [])
-  assert.deepEqual(getPaymentMethods(true), [])
+test('checkout only opens when nothing is missing', () => {
+  assert.equal(checkoutStatus, 'preview')
+  assert.deepEqual(getPaymentMethods('open'), [], 'no method is on yet')
+  assert.deepEqual(getPaymentMethods('closed'), [])
+  const cod = { ...getPaymentMethods('preview')[0]!, enabled: true }
+  const setup = { demoCatalogue: false, endpoint: 'https://example.test', methods: [cod], charge: 0 }
+  assert.deepEqual(getCheckoutGaps(setup), [])
+  assert.equal(getCheckoutGaps({ ...setup, demoCatalogue: true }).length, 1, 'sample products cannot be ordered')
+  assert.equal(getCheckoutGaps({ ...setup, endpoint: '' }).length, 1)
+  assert.equal(getCheckoutGaps({ ...setup, methods: [{ ...cod, enabled: false }] }).length, 1)
+  assert.equal(getCheckoutGaps({ ...setup, charge: null }).length, 1)
+})
+
+test('delivery rates: a city can override either value', () => {
   assert.deepEqual(getDeliveryRate('Lahore'), { charge: null, estimate: null })
+  const rates = { standard: { charge: 250, estimate: 'A' }, cities: { Karachi: { charge: 0, estimate: null } } }
+  assert.deepEqual(getDeliveryRate('Karachi', rates), { charge: 0, estimate: 'A' })
+  assert.deepEqual(getDeliveryRate('constructor', rates), { charge: 250, estimate: 'A' })
+})
+
+test('details are tidied before sending', () => {
+  const clean = cleanDetails({ ...emptyDetails, fullName: '  Sample Name ', mobile: '0300 1234567' })
+  assert.equal(clean.fullName, 'Sample Name')
+  assert.equal(clean.mobile, '923001234567')
+})
+
+test('an order is only placed when the order system returns a number', async () => {
+  const order: OrderRequest = {
+    requestId: newRequestId(), items: [], delivery: emptyDetails, paymentMethod: 'cod', expectedTotal: 0,
+  }
+  assert.match(order.requestId, /^[0-9a-f]{32}$/)
+  const answer = async (status: number, body: unknown) => {
+    globalThis.fetch = async () => new Response(JSON.stringify(body), { status })
+    return placeOrder(order, 'https://example.test')
+  }
+  assert.deepEqual(await placeOrder(order, ''), { status: 'not-connected' })
+  assert.deepEqual(await answer(201, { orderNumber: 'ND-1' }), { status: 'placed', orderNumber: 'ND-1' })
+  assert.deepEqual(await answer(201, { orderNumber: 'ND-1', redirectUrl: 'https://pay.example.test/1' }), {
+    status: 'placed', orderNumber: 'ND-1', redirectUrl: 'https://pay.example.test/1',
+  })
+  assert.deepEqual(await answer(201, { orderNumber: 'ND-1', redirectUrl: 'javascript:alert(1)' }), {
+    status: 'placed', orderNumber: 'ND-1',
+  })
+  assert.deepEqual(await answer(200, {}), { status: 'unconfirmed' })
+  assert.deepEqual(await answer(200, null), { status: 'unconfirmed' })
+  assert.deepEqual(await answer(409, {}), { status: 'changed' })
+  assert.deepEqual(await answer(400, {}), { status: 'rejected' })
+  assert.deepEqual(await answer(500, {}), { status: 'unconfirmed' })
+  globalThis.fetch = async () => { throw new Error('offline') }
+  assert.deepEqual(await placeOrder(order, 'https://example.test'), { status: 'unconfirmed' })
 })
 
 test('WhatsApp links need a real international number', () => {

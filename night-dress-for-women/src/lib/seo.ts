@@ -10,6 +10,8 @@ export const prerenderPaths = (): string[] => [
   routes.shop,
   ...getCategories().map((c) => routes.category(c.slug)),
   ...getProducts().map((p) => routes.product(p.slug)),
+  routes.checkout,
+  routes.orderConfirmation,
   ...plannedPages.map((p) => p.path),
 ]
 
@@ -18,6 +20,8 @@ type Page =
   | { type: 'shop' }
   | { type: 'category'; category: Category }
   | { type: 'product'; product: Product }
+  | { type: 'checkout' }
+  | { type: 'confirmation' }
   | { type: 'planned'; title: string }
   | { type: 'missing' }
 
@@ -26,6 +30,8 @@ export function getPage(pathname: string): Page {
   const path = pathname.endsWith('/') ? pathname : `${pathname}/`
   if (path === routes.home) return { type: 'home' }
   if (path === routes.shop) return { type: 'shop' }
+  if (path === routes.checkout) return { type: 'checkout' }
+  if (path === routes.orderConfirmation) return { type: 'confirmation' }
   const planned = plannedPages.find((p) => p.path === path)
   if (planned) return { type: 'planned', title: planned.title }
   const [, section, slug = '', extra] = path.split('/')
@@ -76,6 +82,10 @@ export function getSeo(pathname: string): Seo {
       const { name, description, colors, isSample } = page.product
       return seo(name, { noindex: noindex || isSample, image: colors[0].images[0], description })
     }
+    case 'checkout':
+      return seo('Checkout')
+    case 'confirmation':
+      return seo('Order Confirmation')
     case 'planned':
       return seo(page.title)
     case 'missing':

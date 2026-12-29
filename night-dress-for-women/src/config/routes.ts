@@ -36,8 +36,6 @@ export const plannedPages: { path: string; title: string }[] = [
   { path: routes.about, title: 'About Us' },
   { path: routes.contact, title: 'Contact Us' },
   { path: routes.cart, title: 'Your Cart' },
-  { path: routes.checkout, title: 'Checkout' },
-  { path: routes.orderConfirmation, title: 'Order Confirmation' },
   { path: routes.shipping, title: 'Shipping Information' },
   { path: routes.returns, title: 'Returns & Exchanges' },
   { path: routes.orderTracking, title: 'Order Tracking' },

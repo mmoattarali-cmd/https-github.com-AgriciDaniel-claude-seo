@@ -1,12 +1,12 @@
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { QuantitySelector } from '@/components/product/QuantitySelector'
-import { Button, ButtonLink } from '@/components/ui/Button'
+import { Button } from '@/components/ui/Button'
 import { Photo } from '@/components/ui/Photo'
 import { Sheet, SheetClose } from '@/components/ui/Sheet'
 import { routes } from '@/config/routes'
 import { WhatsAppLink } from '@/components/ui/WhatsApp'
-import { site } from '@/config/site'
 import { getProductById } from '@/lib/catalog'
+import { checkoutStatus } from '@/lib/checkout'
 import { formatPrice } from '@/lib/money'
 import { cartEnquiry } from '@/lib/whatsapp'
 import { lineKey, maxQuantity, type CartLine } from '@/store/cart-reducer'
@@ -14,6 +14,7 @@ import { stockOf, useShop } from '@/store/shop'
 
 export function CartDrawer() {
   const { lines, itemCount, subtotal, cartOpen, setCartOpen } = useShop()
+  const navigate = useNavigate()
   const close = () => setCartOpen(false)
 
   return (
@@ -48,17 +49,23 @@ export function CartDrawer() {
                 Subtotal <span className="tabular-nums">{formatPrice(subtotal)}</span>
               </p>
               <p className="mt-1 text-sm text-muted-deep">Delivery is worked out for your city at checkout.</p>
-              {site.features.checkout ? (
-                <ButtonLink to={routes.checkout} className="mt-4 w-full">
+              {checkoutStatus !== 'closed' ? (
+                <Button
+                  className="mt-4 w-full"
+                  onClick={() => {
+                    close()
+                    navigate(routes.checkout)
+                  }}
+                >
                   Checkout
-                </ButtonLink>
+                </Button>
               ) : (
                 <>
                   <Button disabled className="mt-4 w-full">
                     Checkout Opening Soon
                   </Button>
                   <p className="mt-3 text-sm text-muted-deep">
-                    These are sample products and prices. Orders and payments are not being taken yet.
+                    Orders and payments are not being taken yet.
                   </p>
                 </>
               )}

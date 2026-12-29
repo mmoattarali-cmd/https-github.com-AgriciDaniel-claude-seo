@@ -12,14 +12,16 @@ export interface PaymentMethod {
   kind: 'offline' | 'gateway'
   /** Turn on only when the method really works: a live gateway, or staff ready to handle it. */
   enabled: boolean
+  /** Shown when the method is chosen, and again after ordering. */
+  help: string
 }
 
 export const paymentMethods: PaymentMethod[] = [
-  { id: 'cod', name: 'Cash on Delivery', kind: 'offline', enabled: false },
-  { id: 'card', name: 'Debit or Credit Card', kind: 'gateway', enabled: false },
-  { id: 'bank-transfer', name: 'Bank Transfer', kind: 'offline', enabled: false },
-  { id: 'easypaisa', name: 'Easypaisa', kind: 'gateway', enabled: false },
-  { id: 'jazzcash', name: 'JazzCash', kind: 'gateway', enabled: false },
+  { id: 'cod', name: 'Cash on Delivery', kind: 'offline', enabled: false, help: 'Pay in cash when your parcel arrives.' },
+  { id: 'card', name: 'Debit or Credit Card', kind: 'gateway', enabled: false, help: 'You will finish paying on our payment provider’s secure page.' },
+  { id: 'bank-transfer', name: 'Bank Transfer', kind: 'offline', enabled: false, help: 'Transfer the total to our bank account, using your order number as the reference.' },
+  { id: 'easypaisa', name: 'Easypaisa', kind: 'gateway', enabled: false, help: 'You will finish paying with your Easypaisa account.' },
+  { id: 'jazzcash', name: 'JazzCash', kind: 'gateway', enabled: false, help: 'You will finish paying with your JazzCash account.' },
 ]
 
 export interface DeliveryRate {
@@ -31,7 +33,8 @@ export interface DeliveryRate {
 
 export const delivery: { standard: DeliveryRate; cities: Record<string, DeliveryRate> } = {
   standard: { charge: null, estimate: null },
-  /** Cities that differ from the standard rate, by name as written in src/data/pakistan.ts. */
+  /** Cities that differ from the standard rate. A `null` here falls back to the standard value. Use the city
+   *  name as written in src/data/pakistan.ts. */
   cities: {},
 }
 

@@ -7,8 +7,10 @@ import { Header } from './components/layout/Header'
 import { QuickView } from './components/product/QuickView'
 import { WhatsAppFloat } from './components/ui/WhatsApp'
 import { getPage, getSeo } from './lib/seo'
+import { CheckoutPage } from './pages/CheckoutPage'
 import { ComingNextPage } from './pages/ComingNextPage'
 import { HomePage } from './pages/HomePage'
+import { OrderConfirmationPage } from './pages/OrderConfirmationPage'
 import { ProductPage } from './pages/ProductPage'
 import { CategoryPage, ShopPage } from './pages/ShopPage'
 import { ShopProvider } from './store/shop'
@@ -48,6 +50,10 @@ function CurrentPage() {
       return <CategoryPage key={page.category.slug} category={page.category} />
     case 'product':
       return <ProductPage key={page.product.id} product={page.product} />
+    case 'checkout':
+      return <CheckoutPage />
+    case 'confirmation':
+      return <OrderConfirmationPage />
     default:
       return <ComingNextPage />
   }

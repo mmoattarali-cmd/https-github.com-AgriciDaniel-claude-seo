@@ -1,6 +1,6 @@
 # Night Dress for Women
 
-Homepage, shop and product pages for a women's nightwear store selling in Pakistan. React, Vite, TypeScript and Tailwind CSS.
+Homepage, shop, product and checkout pages for a women's nightwear store selling in Pakistan. React, Vite, TypeScript and Tailwind CSS.
 
 ## Run it
 
@@ -28,8 +28,8 @@ npm run dev
 - The full homepage, cart drawer, search, Quick View, size guide and WhatsApp button.
 - The shop page with size, colour and price filters and sorting. Choices are kept in the address, so a filtered page can be shared.
 - A page for each category and each product. New entries in the data files get their pages at the next build.
-- The rules for checkout (`src/lib/checkout.ts`): address fields, validation, Pakistani mobile numbers, payment methods and delivery rates. There is no checkout page yet, and nothing takes orders or money.
-- The remaining pages (about, contact, cart, checkout and so on) show a "next stage" page that search engines are told to skip. To build one, give it a page type in `getPage` and `getSeo` (`src/lib/seo.ts`), show it in `CurrentPage` (`src/App.tsx`) and drop it from `plannedPages` (`src/config/routes.ts`).
+- Checkout: delivery details for Pakistan, payment choice, order summary and a confirmation page. It is a **preview** until everything under "Taking orders" is in place, and sends nothing before then.
+- The remaining pages (about, contact, cart and so on) show a "next stage" page that search engines are told to skip. To build one, give it a page type in `getPage` and `getSeo` (`src/lib/seo.ts`), show it in `CurrentPage` (`src/App.tsx`) and drop it from `plannedPages` (`src/config/routes.ts`).
 
 ## Where to change things
 
@@ -54,10 +54,36 @@ Components only read products through `src/lib/catalog.ts`. To use a backend, re
 - [ ] Add the WhatsApp number (digits only, starting with 92), email, phone, address and social links.
 - [ ] Fill in the size guide and the trust strip.
 - [ ] Replace each `pending` note in the FAQs with the real policy, then delete the note.
-- [ ] Build checkout and its backend. Enable each payment method only once it works, then set `features.checkout` to `true`. Cards, Easypaisa and JazzCash need an approved merchant account.
+- [ ] Set up an order system and open checkout (see "Taking orders").
 - [ ] Set `VITE_SITE_URL` and `VITE_NEWSLETTER_ENDPOINT` (see `.env.example`).
 - [ ] Search the code for `PendingNote` and "to be added" to catch anything left.
 
 ## Photos
 
 The photos are stock images from Pexels, listed by ID in `images/sources.json`. They are stand-ins: they do not show your products, and the people in them have not endorsed the shop. Replace them with your own photography before selling. Licence: https://www.pexels.com/license/
+
+## Taking orders
+
+Checkout opens by itself once all four are true. Until then it is a preview while `demoCatalogue` is on, and closed once it is off.
+
+1. `demoCatalogue` is `false` in `src/config/site.ts`.
+2. `VITE_ORDER_ENDPOINT` is the address of an order system.
+3. At least one payment method is `enabled` in `src/config/commerce.ts`. Cards, Easypaisa and JazzCash need an approved merchant account first.
+4. `delivery.standard.charge` is set in the same file (`0` means free).
+
+The order system receives each order as `POST` JSON, in the shape of `OrderRequest` in `src/lib/orders.ts`. If it runs on another domain, it must allow requests from the site (CORS).
+
+| It answers | The customer sees |
+| --- | --- |
+| `2xx` with `{ "orderNumber": "..." }` | The confirmation page |
+| The same plus `"redirectUrl": "https://..."` | The payment provider's page |
+| `409` | A price or stock level changed, nothing was ordered |
+| Any other `4xx` | The order was not accepted |
+| Anything else, or no answer | The order could not be confirmed, try again |
+
+It must also:
+
+- Work out prices, stock and delivery itself. The browser only sends what the customer chose, and `expectedTotal` to compare with.
+- Treat a repeated `requestId` as the same order and return the same order number.
+- Check every field again, and confirm online payments with the provider rather than from the customer's browser.
+- Keep passwords and merchant keys on the server. Anything named `VITE_` is public.

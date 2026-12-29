@@ -63,7 +63,7 @@ export function ShopPage() {
               <select
                 value={filters.sort}
                 onChange={(e) => update({ ...filters, sort: e.target.value as SortId })}
-                className="h-11 cursor-pointer rounded-[3px] border border-rose bg-ivory px-3 transition-colors hover:border-rosewood"
+                className="h-11 cursor-pointer text-base rounded-[3px] border border-rose bg-ivory px-3 transition-colors hover:border-rosewood"
               >
                 {sorts.map((s) => (
                   <option key={s.id} value={s.id}>

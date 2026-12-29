@@ -9,8 +9,8 @@ export const faqs: Faq[] = [
   {
     question: 'How can I place an order?',
     answer:
-      'Choose a style, pick your colour and size, and add it to your cart. Open the cart at any time from the icon at the top of the page to review your items.',
-    pending: 'Online checkout is not open yet. Add the ordering steps here once it is.',
+      'Choose a style, pick your colour and size, and add it to your cart. Open the cart from the icon at the top of the page, go to checkout, then enter your delivery address and choose how to pay.',
+    pending: 'Online checkout is not open yet. The checkout page is a preview until then.',
   },
   {
     question: 'How do I choose the right size?',

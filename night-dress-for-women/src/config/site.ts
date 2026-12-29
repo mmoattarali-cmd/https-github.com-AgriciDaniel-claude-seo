@@ -18,8 +18,6 @@ export const site = {
   features: {
     /** Show the account icon once customer accounts exist. */
     accounts: false,
-    /** Enable the checkout button once a real checkout and payment provider exist. */
-    checkout: false,
   },
 
   contact: {

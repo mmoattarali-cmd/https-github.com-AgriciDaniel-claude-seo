@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { routes } from '@/config/routes'
-import { site } from '@/config/site'
 import type { Product, ProductColor } from '@/data/types'
 import { getStock, isOneSize, isSoldOut } from '@/lib/catalog'
+import { checkoutStatus } from '@/lib/checkout'
 import { formatPrice } from '@/lib/money'
 import { maxQuantity } from '@/store/cart-reducer'
 import { useShop } from '@/store/shop'
@@ -52,8 +52,8 @@ export function BuyForm({
   }
 
   function buyNow() {
-    // Until checkout opens, this stops at the cart, which explains why.
-    if (addToCart() && site.features.checkout) {
+    // While checkout is closed, this stops at the cart, which explains why.
+    if (addToCart() && checkoutStatus !== 'closed') {
       setCartOpen(false)
       navigate(routes.checkout)
     }
