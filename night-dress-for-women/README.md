@@ -29,6 +29,7 @@ npm run dev
 - The shop page with size, colour and price filters and sorting. Choices are kept in the address, so a filtered page can be shared.
 - A page for each category and each product. New entries in the data files get their pages at the next build.
 - Checkout: delivery details for Pakistan, payment choice, order summary and a confirmation page. It is a **preview** until everything under "Taking orders" is in place, and sends nothing before then.
+- Orders by email: `order-script/Code.gs`, a script for your own Google account that checks each order and emails it to you. Setup is under "Taking orders".
 - About and Contact. The contact form writes the message and opens it in WhatsApp or the customer's email app, so it needs no server.
 - The remaining pages (cart, shipping, returns and order tracking) show a "next stage" page that search engines are told to skip. To build one, give it a page type in `getPage` and `getSeo` (`src/lib/seo.ts`), show it in `CurrentPage` (`src/App.tsx`) and drop it from `plannedPages` (`src/config/routes.ts`).
 
@@ -69,18 +70,47 @@ The photos are stock images from Pexels, listed by ID in `images/sources.json`. 
 Checkout opens by itself once all four are true. Until then it is a preview while `demoCatalogue` is on, and closed once it is off.
 
 1. `demoCatalogue` is `false` in `src/config/site.ts`.
-2. `VITE_ORDER_ENDPOINT` is the address of an order system.
-3. At least one payment method is `enabled` in `src/config/commerce.ts`. Cards, Easypaisa and JazzCash need an approved merchant account first.
+2. `VITE_ORDER_ENDPOINT` is the address of an order system, such as the email script below.
+3. At least one payment method is `enabled` in `src/config/commerce.ts`. The email script handles Cash on Delivery and Bank Transfer. Cards, Easypaisa and JazzCash need an approved merchant account and their own backend.
 4. `delivery.standard.charge` is set in the same file (`0` means free).
 
-The order system receives each order as `POST` JSON, in the shape of `OrderRequest` in `src/lib/orders.ts`. If it runs on another domain, it must allow requests from the site (CORS).
+### Orders by email
+
+`order-script/Code.gs` runs in your own Google account and emails you each order. It costs nothing, and customers' details go only to your Google account.
+
+Try it now, before the website is online:
+
+1. Sign in to the Google account that should receive orders. Go to https://script.google.com and press **New project**.
+2. Delete what is there, paste in everything from `order-script/Code.gs`, and save.
+3. Choose `sendTestEmail` in the toolbar and press **Run**. Google asks for permission to send email, see your email address and connect to your website. It may warn that the app is not verified, because you made it yourself: choose **Advanced**, then continue.
+4. A made-up order arrives in your inbox. If it does not, look in Spam.
+
+Connect it once the website is online:
+
+1. Put your website's address in `SITE_URL` at the top of the script, save, and run `sendTestEmail` again. The log should say how many products it read.
+2. Press **Deploy**, then **New deployment**, and choose **Web app**. Set **Execute as** to **Me** and **Who has access** to **Anyone**.
+3. Copy the web app address, which ends in `/exec`, into `VITE_ORDER_ENDPOINT`, then build and upload the website again.
+4. Place a real order yourself and check that the email arrives.
+
+Good to know:
+
+- Prices, stock and delivery charges come from `/order-data.json`, which every build writes. Change them in the website as usual and leave the script alone.
+- If you do edit the script, use **Deploy**, **Manage deployments**, **Edit**, **New version**. The address then stays the same.
+- Stock does not go down by itself. Lower it in `src/data/products.ts` as you sell, then build and upload again.
+- The email is the only record of an order, so do not delete it. Customers see their order number on screen but are not emailed.
+- An ordinary Gmail account can send about 100 of these emails a day. After that, customers are told their order could not be confirmed.
+- Anyone can fill in a checkout form. Confirm Cash on Delivery orders by phone or WhatsApp before sending a parcel.
+
+### Using another order system
+
+It receives each order as a `POST` in the shape of `OrderRequest` in `src/lib/orders.ts`. The body is JSON, sent with the type `text/plain` so that browsers do not ask for permission first. If it runs on another domain, it must allow requests from the site (CORS).
 
 | It answers | The customer sees |
 | --- | --- |
 | `2xx` with `{ "orderNumber": "..." }` | The confirmation page |
 | The same plus `"redirectUrl": "https://..."` | The payment provider's page |
-| `409` | A price or stock level changed, nothing was ordered |
-| Any other `4xx` | The order was not accepted |
+| `409`, or `{ "error": "changed" }` | A price or stock level changed, nothing was ordered |
+| Any other `4xx`, or `{ "error": "rejected" }` | The order was not accepted |
 | Anything else, or no answer | The order could not be confirmed, try again |
 
 It must also:

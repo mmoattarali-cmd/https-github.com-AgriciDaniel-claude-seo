@@ -31,7 +31,9 @@ export async function placeOrder(order: OrderRequest, endpoint: string | undefin
   try {
     const response = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      // JSON sent as plain text: browsers ask permission before sending the JSON type to another
+      // domain, and Google Apps Script cannot answer that question.
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(order),
       signal: AbortSignal.timeout(30_000),
     })
@@ -39,7 +41,9 @@ export async function placeOrder(order: OrderRequest, endpoint: string | undefin
     if (response.status >= 400 && response.status < 500) return { status: 'rejected' }
     if (!response.ok) return { status: 'unconfirmed' }
 
-    const body = (await response.json()) as { orderNumber?: unknown; redirectUrl?: unknown } | null
+    const body = (await response.json()) as { orderNumber?: unknown; redirectUrl?: unknown; error?: unknown } | null
+    // Apps Script can only answer 200, so it names the problem instead.
+    if (body?.error === 'changed' || body?.error === 'rejected') return { status: body.error }
     if (typeof body?.orderNumber !== 'string' || !body.orderNumber) return { status: 'unconfirmed' }
     const { orderNumber, redirectUrl } = body
     return typeof redirectUrl === 'string' && redirectUrl.startsWith('https://')

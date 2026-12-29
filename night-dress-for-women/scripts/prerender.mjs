@@ -7,7 +7,7 @@ import { loadEnv } from 'vite'
 
 const root = path.resolve(import.meta.dirname, '..')
 const dist = path.join(root, 'dist')
-const { render, getSeo, getStructuredData, images, prerenderPaths, site } = await import(
+const { render, getOrderData, getSeo, getStructuredData, images, prerenderPaths, site } = await import(
   pathToFileURL(path.join(root, 'dist-ssr/entry-server.js')).href
 )
 const template = await readFile(path.join(dist, 'index.html'), 'utf8')
@@ -58,5 +58,6 @@ for (const url of paths) {
   await writeFile(path.join(dir, 'index.html'), page(url))
 }
 await writeFile(path.join(dist, '404.html'), page('/not-found/'))
+await writeFile(path.join(dist, 'order-data.json'), JSON.stringify(getOrderData()))
 await rm(path.join(root, 'dist-ssr'), { recursive: true })
 console.log(`Prerendered ${paths.length} pages and 404.html`)
