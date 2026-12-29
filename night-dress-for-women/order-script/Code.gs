@@ -1,10 +1,13 @@
 /**
- * Emails every order from the shop to the Google account this script runs in.
+ * Emails every order from the shop to its owner.
  * Setup steps are in README.md, under "Orders by email".
  *
  * The customer's browser only says what they chose. Prices, stock and delivery
  * charges are read from the website, so nobody can order at a price they made up.
  */
+
+/** Where orders are sent. Leave empty to use the Google account this script runs in. */
+const ORDER_EMAIL = ''
 
 /** Your website's address, for example https://www.example.com */
 const SITE_URL = ''
@@ -29,7 +32,8 @@ function sendTestEmail() {
       area: 'Test area', address: 'Test address', postalCode: '', notes: 'Your order emails are working.',
     },
   })
-  console.log(`Test email sent to ${ownerEmail()}. If it is not in the inbox, look in Spam.`)
+  console.log(`Test email sent to ${ownerEmail()} from the Google account ${Session.getEffectiveUser().getEmail()}.`)
+  console.log('If it is not in the inbox, look in Spam.')
   if (SITE_URL) console.log(`Read ${readShop().products.length} products from your website.`)
 }
 
@@ -189,9 +193,8 @@ function emailOrder(orderNumber, order) {
   MailApp.sendEmail(message)
 }
 
-/** The Google account this script runs in. */
 function ownerEmail() {
-  const email = Session.getEffectiveUser().getEmail()
+  const email = ORDER_EMAIL || Session.getEffectiveUser().getEmail()
   if (!email) throw new Error('Google did not say which email address to use. Run sendTestEmail again and allow every permission.')
   return email
 }

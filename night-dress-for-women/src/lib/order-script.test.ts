@@ -17,7 +17,7 @@ const shop = getOrderData({
 })
 
 /** Runs the script with stand-ins for Google's services. */
-function start(data: unknown = shop) {
+function start(data: unknown = shop, orderEmail = '') {
   const emails: Record<string, string>[] = []
   const store: Record<string, string> = {}
   const logs: string[] = []
@@ -50,7 +50,10 @@ function start(data: unknown = shop) {
       },
     },
   })
-  vm.runInContext(code.replace("SITE_URL = ''", "SITE_URL = 'https://shop.example/'"), context)
+  vm.runInContext(
+    code.replace("SITE_URL = ''", "SITE_URL = 'https://shop.example/'").replace("ORDER_EMAIL = ''", `ORDER_EMAIL = '${orderEmail}'`),
+    context,
+  )
   const send = (order: unknown) => {
     const event = { postData: { contents: typeof order === 'string' ? order : JSON.stringify(order) } }
     const answer = JSON.parse(context.doPost(event).text)
@@ -125,4 +128,8 @@ test('the order script takes nothing while the shop still has sample products', 
   control.email = ''
   assert.throws(() => context.sendTestEmail(), /allow every permission/)
   assert.equal(emails.length, 1)
+
+  const other = start(shop, 'orders@shop.example')
+  other.send(makeOrder())
+  assert.equal(other.emails[0]!.to, 'orders@shop.example')
 })
